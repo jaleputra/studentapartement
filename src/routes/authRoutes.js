@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isSupabaseConfigured, supabase } from '../config/supabase.js';
+import { isSupabaseConfigured, supabase, supabaseKey, supabaseUrl } from '../config/supabase.js';
 
 const SUPER_ADMIN_EMAIL = 'jaleputra69@gmail.com';
 const ALLOWED_ROLES = ['super_admin', 'admin', 'ob', 'customer'];
@@ -42,12 +42,6 @@ export function createAuthRouter() {
   const router = Router();
 
   router.get('/config', async (_req, res) => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const supabaseKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      '';
-
     let googleEnabled = false;
     if (supabaseUrl && supabaseKey) {
       try {

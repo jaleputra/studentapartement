@@ -473,6 +473,19 @@
       "isActive": true
     },
     {
+      "id": "RES-62404",
+      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
+      "name": "Davina",
+      "phone": "098098098",
+      "email": "rizaldi.kutuskutus@gmail.com",
+      "identityNumber": "9870909",
+      "occupantCategory": "Mahasiswa",
+      "gender": "putri",
+      "rentalType": "harian",
+      "roomId": "A-101",
+      "isActive": true
+    },
+    {
       "id": "RES-65661",
       "userId": null,
       "name": "Rizal",
@@ -497,19 +510,6 @@
       "rentalType": "harian",
       "roomId": "A-103",
       "isActive": true
-    },
-    {
-      "id": "RES-62404",
-      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
-      "name": "Davina",
-      "phone": "098098098",
-      "email": "rizaldi.kutuskutus@gmail.com",
-      "identityNumber": "9870909",
-      "occupantCategory": "Mahasiswa",
-      "gender": "putri",
-      "rentalType": "harian",
-      "roomId": "A-101",
-      "isActive": true
     }
   ],
   "reservations": [
@@ -529,9 +529,9 @@
       "additionalOccupants": [
         {
           "name": "Tesa",
+          "email": "rizaldi.kutuskutus@gmail.com",
           "phone": "098098",
           "identityNumber": "098098",
-          "email": "rizaldi.kutuskutus@gmail.com",
           "occupantCategory": "Mahasiswa"
         }
       ],
@@ -542,12 +542,6 @@
       "durationDays": 1,
       "durationMonths": 0,
       "totalPrice": 300000,
-      "priceBreakdown": {
-        "firstDayCost": 300000,
-        "extraDays": 0,
-        "nextDayRatePerPerson": 100000,
-        "extraDaysCost": 0
-      },
       "paymentStatus": "terverifikasi",
       "status": "checked_in",
       "smartDoorPin": "642317",
@@ -555,9 +549,8 @@
       "noticeDaysBeforeCheckout": null,
       "extraCharges": 0,
       "billingSettled": true,
-      "createdAt": "2026-12-02T07:14:22.405Z",
-      "roomCleaned": true,
-      "checkedInAt": "2026-12-02T07:16:21.455Z"
+      "checkedInAt": "2026-12-02T07:16:21.455+00:00",
+      "createdAt": "2026-12-02T07:14:22.405+00:00"
     },
     {
       "id": "RSV-719337",
@@ -717,8 +710,8 @@
       "amount": 300000,
       "method": "QRIS",
       "status": "terverifikasi",
-      "paidAt": "2026-12-02T07:14:49.353Z",
-      "verifiedAt": "2026-12-02T07:15:54.490Z"
+      "paidAt": "2026-12-02T07:14:49.353+00:00",
+      "verifiedAt": "2026-12-02T07:15:54.49+00:00"
     },
     {
       "id": "PAY-720627",
@@ -776,15 +769,15 @@
       "description": "Notifikasi Pembayaran Harian: Davina akan menginap di Kamar A-101 (2026-12-02). Bersihkan kamar antara pukul 12.00 – 14.00 WIB sebelum tamu masuk.",
       "status": "selesai",
       "checklist": {
-        "inventaris": true,
         "fasilitas": true,
+        "inventaris": true,
         "kebersihan": true
       },
       "damageFee": 0,
       "notes": "",
-      "createdAt": "2026-12-02T07:14:49.353Z",
-      "startedAt": "2026-12-02T07:15:25.936Z",
-      "completedAt": "2026-12-02T07:15:35.495Z"
+      "startedAt": "2026-12-02T07:15:25.936+00:00",
+      "completedAt": "2026-12-02T07:15:35.495+00:00",
+      "createdAt": "2026-12-02T07:14:49.353+00:00"
     },
     {
       "id": "OB-720628",
@@ -959,11 +952,18 @@
       "category": "payment"
     },
     {
-      "id": "ACT-1796186585612",
+      "id": "ACT-1796185641047",
       "roomId": "A-103",
-      "action": "Pembayaran",
-      "time": "11:43",
-      "category": "payment"
+      "action": "Reservasi (harian)",
+      "time": "11:27",
+      "category": "reservation"
+    },
+    {
+      "id": "ACT-1796184170860",
+      "roomId": "-",
+      "action": "Update Pengaturan Harga & Fasilitas Asrama",
+      "time": "11:02",
+      "category": "admin"
     },
     {
       "id": "ACT-1796186583727",
@@ -971,6 +971,13 @@
       "action": "Reservasi (harian)",
       "time": "11:43",
       "category": "reservation"
+    },
+    {
+      "id": "ACT-1796186585612",
+      "roomId": "A-103",
+      "action": "Pembayaran",
+      "time": "11:43",
+      "category": "payment"
     },
     {
       "id": "ACT-1796186446046",
@@ -1006,20 +1013,6 @@
       "action": "Pembayaran",
       "time": "11:27",
       "category": "payment"
-    },
-    {
-      "id": "ACT-1796185641047",
-      "roomId": "A-103",
-      "action": "Reservasi (harian)",
-      "time": "11:27",
-      "category": "reservation"
-    },
-    {
-      "id": "ACT-1796184170860",
-      "roomId": "-",
-      "action": "Update Pengaturan Harga & Fasilitas Asrama",
-      "time": "11:02",
-      "category": "admin"
     }
   ],
   "expenses": []

@@ -32,7 +32,10 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', onB
           </div>
 
           <div id="auth-confirm-banner" class="info-banner hidden" style="margin-bottom:12px; font-size:12.5px;">
-            📧 <strong>Cek Email Anda!</strong> Link konfirmasi pendaftaran sudah dikirim ke email Anda. Klik link konfirmasi tersebut, lalu kembali ke sini untuk klik <strong>Masuk</strong>.
+            <div>📧 <strong>Cek Email Anda!</strong> Link konfirmasi pendaftaran sudah dikirim ke email Anda. Klik link konfirmasi tersebut, lalu kembali ke sini untuk klik <strong>Masuk</strong>.</div>
+            <button type="button" id="btn-resend-confirm" class="btn btn-outline btn-sm" style="margin-top:8px;">
+              Kirim Ulang Email Konfirmasi
+            </button>
           </div>
 
           <form id="form-email-auth" class="auth-form-modern">
@@ -82,42 +85,110 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', onB
     if (typeof onBackHome === 'function') onBackHome();
   });
 
+  const formatAuthError = (msg = '') => {
+    const lower = String(msg).toLowerCase();
+    if (lower.includes('email rate limit')) {
+      return 'Batas pengiriman email Supabase tercapai. Coba lagi beberapa menit lagi atau aktifkan Custom SMTP di Supabase.';
+    }
+    if (lower.includes('email not confirmed')) {
+      container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
+      return 'Email belum dikonfirmasi. Cek inbox/spam email Anda atau klik Kirim Ulang Email Konfirmasi.';
+    }
+    if (lower.includes('invalid login credentials')) {
+      return 'Email atau password salah.';
+    }
+    if (lower.includes('user already registered')) {
+      return 'Email ini sudah terdaftar. Silakan langsung klik Masuk.';
+    }
+    return msg || 'Terjadi kesalahan autentikasi.';
+  };
+
   container.querySelector('#form-email-auth')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!supabaseClient) {
-      showToast('Konfigurasi Supabase belum tersedia.', 'error');
+      showToast('Konfigurasi Supabase belum tersedia. Periksa environment variable di Vercel.', 'error');
       return;
     }
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const email = container.querySelector('#auth-email').value.trim();
     const password = container.querySelector('#auth-password').value;
-    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) {
-      showToast(error.message, 'error');
-    } else {
-      showToast('Berhasil masuk!', 'success');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        showToast(formatAuthError(error.message), 'error');
+      } else {
+        showToast('Berhasil masuk!', 'success');
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 
-  container.querySelector('#btn-email-signup')?.addEventListener('click', async () => {
-    if (!supabaseClient) return;
+  container.querySelector('#btn-email-signup')?.addEventListener('click', async (e) => {
+    if (!supabaseClient) {
+      showToast('Konfigurasi Supabase belum tersedia. Periksa environment variable di Vercel.', 'error');
+      return;
+    }
     const email = container.querySelector('#auth-email').value.trim();
     const password = container.querySelector('#auth-password').value;
     if (!email || password.length < 6) {
       showToast('Isi email dan password minimal 6 karakter.', 'error');
       return;
     }
-    const { data, error } = await supabaseClient.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (error) {
-      showToast(error.message, 'error');
-    } else if (data?.session) {
-      showToast('Akun berhasil dibuat & langsung masuk!', 'success');
-    } else {
-      container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
-      showToast('Pendaftaran berhasil! Cek email Anda untuk konfirmasi sebelum login.', 'success');
+    const btn = e.currentTarget;
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Memproses pendaftaran...';
+    try {
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) {
+        showToast(formatAuthError(error.message), 'error');
+      } else if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        showToast('Email sudah terdaftar. Silakan langsung Masuk atau gunakan email lain.', 'info');
+      } else if (data?.session) {
+        showToast('Akun berhasil dibuat & langsung masuk!', 'success');
+      } else {
+        container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
+        showToast('Pendaftaran berhasil! Cek inbox/spam email Anda untuk konfirmasi sebelum login.', 'success');
+      }
+    } catch (err) {
+      showToast(`Gagal mendaftar: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  });
+
+  container.querySelector('#btn-resend-confirm')?.addEventListener('click', async (e) => {
+    if (!supabaseClient) {
+      showToast('Konfigurasi Supabase belum tersedia.', 'error');
+      return;
+    }
+    const email = container.querySelector('#auth-email').value.trim();
+    if (!email) {
+      showToast('Masukkan email Anda terlebih dahulu.', 'error');
+      return;
+    }
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) {
+        showToast(formatAuthError(error.message), 'error');
+      } else {
+        showToast('Email konfirmasi berhasil dikirim ulang. Cek inbox/spam Anda.', 'success');
+      }
+    } finally {
+      btn.disabled = false;
     }
   });
 }

@@ -332,6 +332,20 @@ document.getElementById('btn-logout')?.addEventListener('click', async () => {
 
 async function bootstrap() {
   try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const authError = searchParams.get('error_description') || hashParams.get('error_description');
+    const isAuthCallback = Boolean(
+      searchParams.get('code') ||
+      hashParams.get('access_token') ||
+      hashParams.get('type') === 'signup' ||
+      searchParams.get('type') === 'signup',
+    );
+    if (authError) {
+      showToast(`Konfirmasi email gagal: ${authError}`, 'error');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
     const authConfig = await api.getAuthConfig();
     appState.googleEnabled = Boolean(authConfig.googleEnabled);
     if (authConfig.configured && authConfig.supabaseUrl && authConfig.supabaseKey) {
@@ -340,7 +354,11 @@ async function bootstrap() {
       const { data } = await appState.supabase.auth.getSession();
       appState.session = data?.session || null;
       if (appState.session) {
-        await syncUserProfile(appState.session, { redirectToRole: false });
+        await syncUserProfile(appState.session, { redirectToRole: isAuthCallback });
+        if (isAuthCallback) {
+          showToast('Email berhasil dikonfirmasi! Selamat datang.', 'success');
+          window.history.replaceState({}, '', window.location.pathname);
+        }
       }
 
       appState.supabase.auth.onAuthStateChange(async (event, session) => {
@@ -348,6 +366,9 @@ async function bootstrap() {
         appState.session = session || null;
         if (session && (event === 'SIGNED_IN' || session.user.id !== prevUserId)) {
           await syncUserProfile(session, { redirectToRole: event === 'SIGNED_IN' });
+          if (window.location.search.includes('code=') || window.location.hash.includes('access_token=')) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
         } else if (!session) {
           appState.profile = null;
           if (!['landing', 'customer', 'login'].includes(appState.activeView)) {

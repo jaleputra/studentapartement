@@ -85,14 +85,14 @@
       "number": "A-101",
       "floor": 1,
       "type": "ac",
-      "status": "tersedia",
+      "status": "terisi",
       "rentalMode": "harian",
       "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null
+      "currentResidentId": "RES-62404"
     },
     {
       "id": "A-102",
@@ -497,9 +497,68 @@
       "rentalType": "harian",
       "roomId": "A-103",
       "isActive": true
+    },
+    {
+      "id": "RES-62404",
+      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
+      "name": "Davina",
+      "phone": "098098098",
+      "email": "rizaldi.kutuskutus@gmail.com",
+      "identityNumber": "9870909",
+      "occupantCategory": "Mahasiswa",
+      "gender": "putri",
+      "rentalType": "harian",
+      "roomId": "A-101",
+      "isActive": true
     }
   ],
   "reservations": [
+    {
+      "id": "RSV-662405",
+      "qrToken": null,
+      "residentId": "RES-62404",
+      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
+      "userEmail": "rizaldi.kutuskutus@gmail.com",
+      "residentName": "Davina",
+      "occupantCategory": "Mahasiswa",
+      "gender": "putri",
+      "roomId": "A-101",
+      "roomType": "ac",
+      "rentalType": "harian",
+      "occupants": 2,
+      "additionalOccupants": [
+        {
+          "name": "Tesa",
+          "phone": "098098",
+          "identityNumber": "098098",
+          "email": "rizaldi.kutuskutus@gmail.com",
+          "occupantCategory": "Mahasiswa"
+        }
+      ],
+      "checkInDate": "2026-12-02",
+      "checkOutDate": "2026-12-03",
+      "checkInTime": "14:00 WIB",
+      "checkOutTime": "12:00 WIB",
+      "durationDays": 1,
+      "durationMonths": 0,
+      "totalPrice": 300000,
+      "priceBreakdown": {
+        "firstDayCost": 300000,
+        "extraDays": 0,
+        "nextDayRatePerPerson": 100000,
+        "extraDaysCost": 0
+      },
+      "paymentStatus": "terverifikasi",
+      "status": "checked_in",
+      "smartDoorPin": "642317",
+      "checkoutReminderSent": false,
+      "noticeDaysBeforeCheckout": null,
+      "extraCharges": 0,
+      "billingSettled": true,
+      "createdAt": "2026-12-02T07:14:22.405Z",
+      "roomCleaned": true,
+      "checkedInAt": "2026-12-02T07:16:21.455Z"
+    },
     {
       "id": "RSV-719337",
       "qrToken": null,
@@ -651,6 +710,17 @@
   ],
   "payments": [
     {
+      "id": "PAY-689353",
+      "reservationId": "RSV-662405",
+      "residentName": "Davina",
+      "roomId": "A-101",
+      "amount": 300000,
+      "method": "QRIS",
+      "status": "terverifikasi",
+      "paidAt": "2026-12-02T07:14:49.353Z",
+      "verifiedAt": "2026-12-02T07:15:54.490Z"
+    },
+    {
       "id": "PAY-720627",
       "reservationId": "RSV-719337",
       "residentName": "eko",
@@ -696,6 +766,26 @@
     }
   ],
   "obTasks": [
+    {
+      "id": "OB-689353",
+      "roomId": "A-101",
+      "reservationId": "RSV-662405",
+      "rentalType": "harian",
+      "type": "cleaning_persiapan",
+      "title": "Persiapan & Pembersihan Kamar (12.00–14.00 WIB)",
+      "description": "Notifikasi Pembayaran Harian: Davina akan menginap di Kamar A-101 (2026-12-02). Bersihkan kamar antara pukul 12.00 – 14.00 WIB sebelum tamu masuk.",
+      "status": "selesai",
+      "checklist": {
+        "inventaris": true,
+        "fasilitas": true,
+        "kebersihan": true
+      },
+      "damageFee": 0,
+      "notes": "",
+      "createdAt": "2026-12-02T07:14:49.353Z",
+      "startedAt": "2026-12-02T07:15:25.936Z",
+      "completedAt": "2026-12-02T07:15:35.495Z"
+    },
     {
       "id": "OB-720628",
       "roomId": "A-104",
@@ -756,6 +846,48 @@
     }
   ],
   "activities": [
+    {
+      "id": "ACT-1796195781455",
+      "roomId": "A-101",
+      "action": "Check-in",
+      "time": "14:16",
+      "category": "checkin"
+    },
+    {
+      "id": "ACT-1796195754493",
+      "roomId": "A-101",
+      "action": "Verifikasi Pembayaran & PIN Terbit",
+      "time": "14:15",
+      "category": "payment"
+    },
+    {
+      "id": "ACT-1796195735495",
+      "roomId": "A-101",
+      "action": "Pembersihan Pra-Check-in Selesai — Kamar Siap Dihuni",
+      "time": "14:15",
+      "category": "ob"
+    },
+    {
+      "id": "ACT-1796195725936",
+      "roomId": "A-101",
+      "action": "OB Mulai: Persiapan & Pembersihan Kamar (12.00–14.00 WIB)",
+      "time": "14:15",
+      "category": "ob"
+    },
+    {
+      "id": "ACT-1796195689354",
+      "roomId": "A-101",
+      "action": "Pembayaran",
+      "time": "14:14",
+      "category": "payment"
+    },
+    {
+      "id": "ACT-1796195662405",
+      "roomId": "A-101",
+      "action": "Reservasi (harian)",
+      "time": "14:14",
+      "category": "reservation"
+    },
     {
       "id": "ACT-1796186775694",
       "roomId": "A-104",
@@ -887,48 +1019,6 @@
       "roomId": "-",
       "action": "Update Pengaturan Harga & Fasilitas Asrama",
       "time": "11:02",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796184168423",
-      "roomId": "Lantai 4",
-      "action": "Update Setting Keseluruhan Lantai 4 (7 kamar)",
-      "time": "11:02",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796184162214",
-      "roomId": "Lantai 3",
-      "action": "Update Setting Keseluruhan Lantai 3 (7 kamar)",
-      "time": "11:02",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796183834113",
-      "roomId": "C-301",
-      "action": "Update Kamar (maintenance)",
-      "time": "10:57",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796183771970",
-      "roomId": "-",
-      "action": "Update Pengaturan Harga & Fasilitas Asrama",
-      "time": "10:56",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796183761531",
-      "roomId": "D-407",
-      "action": "Update Kamar (tersedia)",
-      "time": "10:56",
-      "category": "admin"
-    },
-    {
-      "id": "ACT-1796183756345",
-      "roomId": "D-406",
-      "action": "Update Kamar (tersedia)",
-      "time": "10:55",
       "category": "admin"
     }
   ],

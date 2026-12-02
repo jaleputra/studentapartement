@@ -8,9 +8,10 @@ export function createPaymentRouter(store) {
     res.json({ payments: store.data.payments });
   });
 
-  router.post('/', (req, res, next) => {
+  router.post('/', async (req, res, next) => {
     try {
       const result = submitPayment(store, req.body);
+      if (typeof store.flush === 'function') await store.flush();
       res.status(201).json(result);
     } catch (err) {
       err.status = 400;
@@ -18,10 +19,11 @@ export function createPaymentRouter(store) {
     }
   });
 
-  router.post('/:id/verify', (req, res, next) => {
+  router.post('/:id/verify', async (req, res, next) => {
     try {
       const approved = req.body?.approved !== false;
       const result = verifyPayment(store, req.params.id, { approved });
+      if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {
       err.status = 400;

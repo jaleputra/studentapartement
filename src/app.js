@@ -22,6 +22,17 @@ export function createApp(store = supabaseStore) {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.static(PUBLIC_DIR));
 
+  app.use('/api', async (req, res, next) => {
+    try {
+      if (typeof store.ensureInitialized === 'function') {
+        await store.ensureInitialized();
+      }
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.use('/api/auth', createAuthRouter());
   app.use('/api/pricing', createPricingRouter(store));
   app.use('/api', createReservationRouter(store));

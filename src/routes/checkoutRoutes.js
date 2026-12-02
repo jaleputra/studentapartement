@@ -9,9 +9,10 @@ import {
 export function createCheckoutRouter(store) {
   const router = Router();
 
-  router.post('/:reservationId/reminder', (req, res, next) => {
+  router.post('/:reservationId/reminder', async (req, res, next) => {
     try {
       const reservation = sendCheckoutReminder(store, req.params.reservationId);
+      if (typeof store.flush === 'function') await store.flush();
       res.json({ reservation });
     } catch (err) {
       err.status = 400;
@@ -19,9 +20,10 @@ export function createCheckoutRouter(store) {
     }
   });
 
-  router.post('/:reservationId/daily', (req, res, next) => {
+  router.post('/:reservationId/daily', async (req, res, next) => {
     try {
       const result = requestDailyCheckout(store, req.params.reservationId);
+      if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {
       err.status = 400;
@@ -29,9 +31,10 @@ export function createCheckoutRouter(store) {
     }
   });
 
-  router.post('/:reservationId/monthly', (req, res, next) => {
+  router.post('/:reservationId/monthly', async (req, res, next) => {
     try {
       const result = requestMonthlyCheckout(store, req.params.reservationId, req.body);
+      if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {
       err.status = 400;
@@ -39,9 +42,10 @@ export function createCheckoutRouter(store) {
     }
   });
 
-  router.post('/:reservationId/settle', (req, res, next) => {
+  router.post('/:reservationId/settle', async (req, res, next) => {
     try {
       const result = settleMonthlyBilling(store, req.params.reservationId, req.body);
+      if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {
       err.status = 400;

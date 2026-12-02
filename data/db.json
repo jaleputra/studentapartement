@@ -6,9 +6,9 @@
     "roomsPerFloor": 5,
     "floorCounts": [
       5,
-      7,
-      7,
-      7
+      5,
+      5,
+      5
     ],
     "floorRentalTypes": [
       "harian",
@@ -87,12 +87,12 @@
       "type": "ac",
       "status": "tersedia",
       "rentalMode": "harian",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "A-102",
@@ -101,12 +101,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "harian",
+      "gender": "putri",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "A-103",
@@ -115,12 +115,12 @@
       "type": "kipas",
       "status": "terisi",
       "rentalMode": "harian",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": "RES-83726",
-      "gender": "putra"
+      "currentResidentId": "RES-83726"
     },
     {
       "id": "A-104",
@@ -129,12 +129,12 @@
       "type": "kipas",
       "status": "terisi",
       "rentalMode": "harian",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": "RES-19337",
-      "gender": "putra"
+      "currentResidentId": "RES-19337"
     },
     {
       "id": "A-105",
@@ -143,12 +143,12 @@
       "type": "ac",
       "status": "tersedia",
       "rentalMode": "harian",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "B-201",
@@ -157,12 +157,12 @@
       "type": "ac",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "B-202",
@@ -171,12 +171,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "B-203",
@@ -185,12 +185,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "B-204",
@@ -199,12 +199,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "B-205",
@@ -213,12 +213,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "B-206",
@@ -227,12 +227,12 @@
       "type": "kipas",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "B-207",
@@ -241,12 +241,12 @@
       "type": "ac",
       "status": "tersedia",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "C-301",
@@ -255,12 +255,12 @@
       "type": "ac",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "C-302",
@@ -269,12 +269,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "C-303",
@@ -283,12 +283,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "C-304",
@@ -297,12 +297,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "C-305",
@@ -311,12 +311,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "C-306",
@@ -325,12 +325,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "C-307",
@@ -339,12 +339,12 @@
       "type": "ac",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "D-401",
@@ -353,12 +353,12 @@
       "type": "ac",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "D-402",
@@ -367,12 +367,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "D-403",
@@ -381,12 +381,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putri",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putri"
+      "currentResidentId": null
     },
     {
       "id": "D-404",
@@ -395,12 +395,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "D-405",
@@ -409,12 +409,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "D-406",
@@ -423,12 +423,12 @@
       "type": "kipas",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "Kipas Angin, Kasur Single, Lemari, Meja Belajar, Wi-Fi",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     },
     {
       "id": "D-407",
@@ -437,28 +437,31 @@
       "type": "ac",
       "status": "maintenance",
       "rentalMode": "bulanan",
+      "gender": "putra",
       "facilities": "AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam",
       "customDailyPrice": null,
       "customDailyNextPrice": null,
       "customMonthlyPrice": null,
-      "currentResidentId": null,
-      "gender": "putra"
+      "currentResidentId": null
     }
   ],
   "residents": [
     {
-      "id": "RES-65661",
-      "name": "Rizal",
-      "phone": "081273420383",
-      "email": "jaleputra69@gmail.com",
-      "identityNumber": "098",
+      "id": "RES-19337",
+      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
+      "name": "eko",
+      "phone": "87896",
+      "email": "rizaldi.kutuskutus@gmail.com",
+      "identityNumber": "98798",
       "occupantCategory": "Mahasiswa",
+      "gender": "putra",
       "rentalType": "harian",
-      "roomId": "A-101",
+      "roomId": "A-104",
       "isActive": true
     },
     {
       "id": "RES-41046",
+      "userId": null,
       "name": "Rino",
       "phone": "09809",
       "email": "rino@gmail.com",
@@ -467,6 +470,19 @@
       "gender": "putra",
       "rentalType": "harian",
       "roomId": "A-103",
+      "isActive": true
+    },
+    {
+      "id": "RES-65661",
+      "userId": null,
+      "name": "Rizal",
+      "phone": "081273420383",
+      "email": "jaleputra69@gmail.com",
+      "identityNumber": "098",
+      "occupantCategory": "Mahasiswa",
+      "gender": "putra",
+      "rentalType": "harian",
+      "roomId": "A-101",
       "isActive": true
     },
     {
@@ -480,19 +496,6 @@
       "gender": "putra",
       "rentalType": "harian",
       "roomId": "A-103",
-      "isActive": true
-    },
-    {
-      "id": "RES-19337",
-      "userId": "2d42ec75-d29a-4e47-8f5f-59d0c978d379",
-      "name": "eko",
-      "phone": "87896",
-      "email": "rizaldi.kutuskutus@gmail.com",
-      "identityNumber": "98798",
-      "occupantCategory": "Mahasiswa",
-      "gender": "putra",
-      "rentalType": "harian",
-      "roomId": "A-104",
       "isActive": true
     }
   ],
@@ -518,12 +521,6 @@
       "durationDays": 1,
       "durationMonths": 0,
       "totalPrice": 75000,
-      "priceBreakdown": {
-        "firstDayCost": 75000,
-        "extraDays": 0,
-        "nextDayRatePerPerson": 50000,
-        "extraDaysCost": 0
-      },
       "paymentStatus": "terverifikasi",
       "status": "checked_in",
       "smartDoorPin": "830921",
@@ -531,9 +528,8 @@
       "noticeDaysBeforeCheckout": null,
       "extraCharges": 0,
       "billingSettled": true,
-      "createdAt": "2026-12-02T04:45:19.338Z",
-      "roomCleaned": true,
-      "checkedInAt": "2026-12-02T04:46:15.694Z"
+      "checkedInAt": "2026-12-02T04:46:15.694+00:00",
+      "createdAt": "2026-12-02T04:45:19.338+00:00"
     },
     {
       "id": "RSV-583727",
@@ -551,9 +547,9 @@
       "additionalOccupants": [
         {
           "name": "Rino",
+          "email": "rizaldi.kutuskutus@gmail.com",
           "phone": "0980809",
           "identityNumber": "879898",
-          "email": "rizaldi.kutuskutus@gmail.com",
           "occupantCategory": "Mahasiswa"
         }
       ],
@@ -564,12 +560,6 @@
       "durationDays": 2,
       "durationMonths": 0,
       "totalPrice": 250000,
-      "priceBreakdown": {
-        "firstDayCost": 150000,
-        "extraDays": 1,
-        "nextDayRatePerPerson": 50000,
-        "extraDaysCost": 100000
-      },
       "paymentStatus": "terverifikasi",
       "status": "checked_in",
       "smartDoorPin": "718251",
@@ -577,14 +567,15 @@
       "noticeDaysBeforeCheckout": null,
       "extraCharges": 0,
       "billingSettled": true,
-      "createdAt": "2026-12-02T04:43:03.727Z",
-      "roomCleaned": true,
-      "checkedInAt": "2026-12-02T04:44:43.182Z"
+      "checkedInAt": "2026-12-02T04:44:43.182+00:00",
+      "createdAt": "2026-12-02T04:43:03.727+00:00"
     },
     {
       "id": "RSV-641047",
       "qrToken": null,
       "residentId": "RES-41046",
+      "userId": null,
+      "userEmail": "",
       "residentName": "Rino",
       "occupantCategory": "Mahasiswa",
       "gender": "putra",
@@ -595,9 +586,9 @@
       "additionalOccupants": [
         {
           "name": "Rini",
+          "email": "rino@gmail.com",
           "phone": "09809",
           "identityNumber": "09809",
-          "email": "rino@gmail.com",
           "occupantCategory": "Mahasiswa"
         }
       ],
@@ -608,12 +599,6 @@
       "durationDays": 1,
       "durationMonths": 0,
       "totalPrice": 150000,
-      "priceBreakdown": {
-        "firstDayCost": 150000,
-        "extraDays": 0,
-        "nextDayRatePerPerson": 50000,
-        "extraDaysCost": 0
-      },
       "paymentStatus": "terverifikasi",
       "status": "checked_in",
       "smartDoorPin": "631243",
@@ -621,15 +606,18 @@
       "noticeDaysBeforeCheckout": null,
       "extraCharges": 0,
       "billingSettled": true,
-      "createdAt": "2026-12-02T04:27:21.047Z",
-      "checkedInAt": "2026-12-02T04:27:42.227Z"
+      "checkedInAt": "2026-12-02T04:27:42.227+00:00",
+      "createdAt": "2026-12-02T04:27:21.047+00:00"
     },
     {
       "id": "RSV-965661",
       "qrToken": "QR-RESEPSIONIS-SA-V8EMPL",
       "residentId": "RES-65661",
+      "userId": null,
+      "userEmail": "",
       "residentName": "Rizal",
       "occupantCategory": "Mahasiswa",
+      "gender": "putra",
       "roomId": "A-101",
       "roomType": "ac",
       "rentalType": "harian",
@@ -637,9 +625,9 @@
       "additionalOccupants": [
         {
           "name": "Rangga",
+          "email": "jaleputra69@gmail.com",
           "phone": "081273420383",
           "identityNumber": "098",
-          "email": "jaleputra69@gmail.com",
           "occupantCategory": "Mahasiswa"
         }
       ],
@@ -650,12 +638,6 @@
       "durationDays": 1,
       "durationMonths": 0,
       "totalPrice": 300000,
-      "priceBreakdown": {
-        "firstDayCost": 300000,
-        "extraDays": 0,
-        "nextDayRatePerPerson": 100000,
-        "extraDaysCost": 0
-      },
       "paymentStatus": "terverifikasi",
       "status": "checked_in",
       "smartDoorPin": "622353",
@@ -663,8 +645,8 @@
       "noticeDaysBeforeCheckout": null,
       "extraCharges": 0,
       "billingSettled": true,
-      "createdAt": "2026-12-02T02:19:25.661Z",
-      "checkedInAt": "2026-12-02T02:20:24.735Z"
+      "checkedInAt": "2026-12-02T02:20:24.735+00:00",
+      "createdAt": "2026-12-02T02:19:25.661+00:00"
     }
   ],
   "payments": [
@@ -676,8 +658,8 @@
       "amount": 75000,
       "method": "QRIS",
       "status": "terverifikasi",
-      "paidAt": "2026-12-02T04:45:20.627Z",
-      "verifiedAt": "2026-12-02T04:46:07.199Z"
+      "paidAt": "2026-12-02T04:45:20.627+00:00",
+      "verifiedAt": "2026-12-02T04:46:07.199+00:00"
     },
     {
       "id": "PAY-585612",
@@ -687,8 +669,8 @@
       "amount": 250000,
       "method": "QRIS",
       "status": "terverifikasi",
-      "paidAt": "2026-12-02T04:43:05.612Z",
-      "verifiedAt": "2026-12-02T04:43:12.344Z"
+      "paidAt": "2026-12-02T04:43:05.612+00:00",
+      "verifiedAt": "2026-12-02T04:43:12.344+00:00"
     },
     {
       "id": "PAY-643061",
@@ -698,8 +680,8 @@
       "amount": 150000,
       "method": "QRIS",
       "status": "terverifikasi",
-      "paidAt": "2026-12-02T04:27:23.061Z",
-      "verifiedAt": "2026-12-02T04:27:32.313Z"
+      "paidAt": "2026-12-02T04:27:23.061+00:00",
+      "verifiedAt": "2026-12-02T04:27:32.313+00:00"
     },
     {
       "id": "PAY-991159",
@@ -709,8 +691,8 @@
       "amount": 300000,
       "method": "QRIS",
       "status": "terverifikasi",
-      "paidAt": "2026-12-02T02:19:51.159Z",
-      "verifiedAt": "2026-12-02T02:20:09.384Z"
+      "paidAt": "2026-12-02T02:19:51.159+00:00",
+      "verifiedAt": "2026-12-02T02:20:09.384+00:00"
     }
   ],
   "obTasks": [
@@ -724,15 +706,15 @@
       "description": "Notifikasi Pembayaran Harian: eko akan menginap di Kamar A-104 (2026-12-02). Bersihkan kamar antara pukul 12.00 – 14.00 WIB sebelum tamu masuk.",
       "status": "selesai",
       "checklist": {
-        "inventaris": true,
         "fasilitas": true,
+        "inventaris": true,
         "kebersihan": true
       },
       "damageFee": 0,
       "notes": "",
-      "createdAt": "2026-12-02T04:45:20.628Z",
-      "startedAt": "2026-12-02T04:45:31.737Z",
-      "completedAt": "2026-12-02T04:45:34.408Z"
+      "startedAt": "2026-12-02T04:45:31.737+00:00",
+      "completedAt": "2026-12-02T04:45:34.408+00:00",
+      "createdAt": "2026-12-02T04:45:20.628+00:00"
     },
     {
       "id": "OB-585612",
@@ -744,15 +726,15 @@
       "description": "Notifikasi Pembayaran Harian: Rina akan menginap di Kamar A-103 (2026-12-02). Bersihkan kamar antara pukul 12.00 – 14.00 WIB sebelum tamu masuk.",
       "status": "selesai",
       "checklist": {
-        "inventaris": true,
         "fasilitas": true,
+        "inventaris": true,
         "kebersihan": true
       },
       "damageFee": 0,
       "notes": "",
-      "createdAt": "2026-12-02T04:43:05.612Z",
-      "startedAt": "2026-12-02T04:43:38.489Z",
-      "completedAt": "2026-12-02T04:44:01.505Z"
+      "startedAt": "2026-12-02T04:43:38.489+00:00",
+      "completedAt": "2026-12-02T04:44:01.505+00:00",
+      "createdAt": "2026-12-02T04:43:05.612+00:00"
     },
     {
       "id": "OB-643062",
@@ -764,13 +746,13 @@
       "description": "Notifikasi Pembayaran Harian: Rino akan menginap di Kamar A-103 (2026-12-02). Bersihkan kamar antara pukul 12.00 – 14.00 WIB sebelum tamu masuk.",
       "status": "belum_dikerjakan",
       "checklist": {
-        "inventaris": false,
         "fasilitas": false,
+        "inventaris": false,
         "kebersihan": false
       },
       "damageFee": 0,
       "notes": "Pembersihan sebelum customer masuk (12.00 – 14.00 WIB).",
-      "createdAt": "2026-12-02T04:27:23.062Z"
+      "createdAt": "2026-12-02T04:27:23.062+00:00"
     }
   ],
   "activities": [

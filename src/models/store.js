@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_DB_PATH = join(__dirname, '../../data/db.json');
+const DEFAULT_DB_PATH = process.env.VERCEL
+  ? '/tmp/student-apartement-db.json'
+  : join(__dirname, '../../data/db.json');
 
 export function createDefaultHomeContent() {
   return {
@@ -132,8 +134,13 @@ export class JsonStore {
   save(nextData = this.data) {
     this.data = nextData;
     if (!this.persist) return;
-    mkdirSync(dirname(this.dbPath), { recursive: true });
-    writeFileSync(this.dbPath, JSON.stringify(this.data, null, 2), 'utf-8');
+    try {
+      mkdirSync(dirname(this.dbPath), { recursive: true });
+      writeFileSync(this.dbPath, JSON.stringify(this.data, null, 2), 'utf-8');
+    } catch (err) {
+      // Abaikan error write pada filesystem read-only (mis. serverless environment)
+      console.warn('[Store] Gagal menulis file lokal:', err.message);
+    }
   }
 
   reset() {

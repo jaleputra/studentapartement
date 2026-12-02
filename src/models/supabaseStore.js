@@ -452,6 +452,16 @@ export class SupabaseStore extends JsonStore {
     return this.status;
   }
 
+  async ensureInitialized() {
+    if (!this._initPromise) {
+      this._initPromise = this.init().catch((err) => {
+        this._initPromise = null;
+        throw err;
+      });
+    }
+    return this._initPromise;
+  }
+
   save(nextData = this.data) {
     super.save(nextData);
     if (this.status.tablesReady && supabase) {
@@ -480,10 +490,34 @@ export class SupabaseStore extends JsonStore {
     return this.data;
   }
 
+  async upsertWithColumnFallback(table, rows) {
+    let payload = Array.isArray(rows) ? rows.map((r) => ({ ...r })) : { ...rows };
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const { error } = await supabase.from(table).upsert(payload, { onConflict: 'id' });
+      if (!error) return null;
+      const match = error.message.match(/Could not find the '([^']+)' column/);
+      if (match) {
+        const missingCol = match[1];
+        if (Array.isArray(payload)) {
+          payload = payload.map((row) => {
+            const copy = { ...row };
+            delete copy[missingCol];
+            return copy;
+          });
+        } else {
+          delete payload[missingCol];
+        }
+        continue;
+      }
+      return error;
+    }
+    return { message: `Terlalu banyak kolom tidak ditemukan pada tabel ${table}` };
+  }
+
   async syncTable(table, rows, toDbFn) {
     const mapped = rows.map(toDbFn);
     if (mapped.length > 0) {
-      const { error: upsertErr } = await supabase.from(table).upsert(mapped, { onConflict: 'id' });
+      const upsertErr = await this.upsertWithColumnFallback(table, mapped);
       if (upsertErr) throw new Error(`[${table}] upsert: ${upsertErr.message}`);
     }
 
@@ -503,9 +537,7 @@ export class SupabaseStore extends JsonStore {
     if (!supabase) return;
     // Sinkronkan pengaturan asrama (abaikan jika tabel dorm_settings belum dibuat)
     if (snapshot.dormSettings) {
-      const { error: settingsErr } = await supabase
-        .from('dorm_settings')
-        .upsert(dormSettingsToDb(snapshot.dormSettings), { onConflict: 'id' });
+      const settingsErr = await this.upsertWithColumnFallback('dorm_settings', dormSettingsToDb(snapshot.dormSettings));
       if (settingsErr && !settingsErr.message.includes('dorm_settings')) {
         throw new Error(`[dorm_settings] upsert: ${settingsErr.message}`);
       }

@@ -31,9 +31,10 @@ export function createReservationRouter(store) {
     res.json({ reservations: list });
   });
 
-  router.post('/reservations', (req, res, next) => {
+  router.post('/reservations', async (req, res, next) => {
     try {
       const reservation = createReservation(store, req.body);
+      if (typeof store.flush === 'function') await store.flush();
       res.status(201).json({ reservation });
     } catch (err) {
       err.status = 400;
@@ -41,9 +42,10 @@ export function createReservationRouter(store) {
     }
   });
 
-  router.post('/reservations/:id/checkin-pin', (req, res, next) => {
+  router.post('/reservations/:id/checkin-pin', async (req, res, next) => {
     try {
       const reservation = checkInWithPin(store, req.params.id, req.body.pin);
+      if (typeof store.flush === 'function') await store.flush();
       res.json({ reservation, message: 'PIN valid. Akses Smart Door terbuka, selamat beristirahat!' });
     } catch (err) {
       err.status = 400;
@@ -51,9 +53,10 @@ export function createReservationRouter(store) {
     }
   });
 
-  router.post('/reservations/:id/cancel', (req, res, next) => {
+  router.post('/reservations/:id/cancel', async (req, res, next) => {
     try {
       const reservation = cancelReservation(store, req.params.id, req.body?.reason);
+      if (typeof store.flush === 'function') await store.flush();
       res.json({ reservation });
     } catch (err) {
       err.status = 400;

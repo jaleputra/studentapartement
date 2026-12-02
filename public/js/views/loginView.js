@@ -1,0 +1,123 @@
+import { showToast } from '../utils.js';
+
+export function renderLoginView(container, supabaseClient, { mode = 'admin', onBackHome } = {}) {
+  const isCustomerMode = mode === 'customer';
+  container.innerHTML = `
+    <div class="auth-shell">
+      <div class="auth-split-card">
+        <div class="auth-side-visual">
+          <div class="auth-side-badge">${isCustomerMode ? 'PORTAL PENGHUNI' : 'PORTAL PENGELOLA'}</div>
+          <img src="/images/logo-takumi.svg" alt="Logo Student Apartment Takumi" style="width:68px; height:68px; border-radius:18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(146,64,14,0.14);" />
+          <h2>Student Apartment Takumi</h2>
+          <p>${
+            isCustomerMode
+              ? 'Daftarkan email Anda, konfirmasi melalui email, lalu masuk untuk memesan kamar dan memantau orderan pribadi Anda.'
+              : 'Kelola hunian harian & bulanan, verifikasi pembayaran QRIS, pengeluaran asrama, dan pengaturan kamar dalam satu tempat.'
+          }</p>
+          <ul class="auth-side-list">
+            <li>✓ Pilih kamar langsung dari denah lantai</li>
+            <li>✓ Pembayaran QRIS &amp; PIN Smart Door</li>
+            <li>✓ Dashboard pribadi khusus orderan Anda</li>
+          </ul>
+        </div>
+
+        <div class="auth-form-panel">
+          <div class="auth-panel-head">
+            <h1 class="auth-title">${isCustomerMode ? 'Masuk / Daftar Customer' : 'Login Admin'}</h1>
+            <p class="auth-subtitle">${
+              isCustomerMode
+                ? 'Silakan daftar dengan email, konfirmasi email, lalu masuk sebelum check-in.'
+                : 'Masukkan email dan password akun pengelola Anda.'
+            }</p>
+          </div>
+
+          <div id="auth-confirm-banner" class="info-banner hidden" style="margin-bottom:12px; font-size:12.5px;">
+            📧 <strong>Cek Email Anda!</strong> Link konfirmasi pendaftaran sudah dikirim ke email Anda. Klik link konfirmasi tersebut, lalu kembali ke sini untuk klik <strong>Masuk</strong>.
+          </div>
+
+          <form id="form-email-auth" class="auth-form-modern">
+            <div class="form-group">
+              <label for="auth-email">Email</label>
+              <input type="email" id="auth-email" placeholder="contoh: nama@email.com" autocomplete="email" required />
+            </div>
+
+            <div class="form-group">
+              <label for="auth-password">Password</label>
+              <div class="password-input-wrap">
+                <input type="password" id="auth-password" placeholder="Masukkan password (min. 6 karakter)" minlength="6" autocomplete="current-password" required />
+                <button type="button" id="btn-toggle-pass" class="btn-pass-eye" aria-label="Tampilkan password" title="Tampilkan / Sembunyikan Password">
+                  👁️
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-cozy" style="width:100%; padding:11px 16px; font-size:14.5px;">
+              🔐 ${isCustomerMode ? 'Masuk & Lanjut Check-in' : 'Masuk ke Panel Admin'}
+            </button>
+
+            <button type="button" id="btn-email-signup" class="btn btn-outline" style="width:100%; padding:10px 16px;">
+              Daftar Akun Baru (Konfirmasi Email)
+            </button>
+          </form>
+
+          <p class="auth-footnote">
+            Super Admin adalah <strong>jaleputra69@gmail.com</strong>. Akun baru otomatis terdaftar sebagai <strong>Customer</strong> hingga diubah menjadi <strong>Admin</strong> oleh Super Admin.
+          </p>
+
+          <button type="button" id="btn-login-back-home" class="btn btn-outline btn-sm" style="margin-top:14px; width:100%;">
+            ← Kembali ke Halaman Utama
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.querySelector('#btn-toggle-pass')?.addEventListener('click', () => {
+    const passInput = container.querySelector('#auth-password');
+    if (!passInput) return;
+    passInput.type = passInput.type === 'password' ? 'text' : 'password';
+  });
+
+  container.querySelector('#btn-login-back-home')?.addEventListener('click', () => {
+    if (typeof onBackHome === 'function') onBackHome();
+  });
+
+  container.querySelector('#form-email-auth')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!supabaseClient) {
+      showToast('Konfigurasi Supabase belum tersedia.', 'error');
+      return;
+    }
+    const email = container.querySelector('#auth-email').value.trim();
+    const password = container.querySelector('#auth-password').value;
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      showToast(error.message, 'error');
+    } else {
+      showToast('Berhasil masuk!', 'success');
+    }
+  });
+
+  container.querySelector('#btn-email-signup')?.addEventListener('click', async () => {
+    if (!supabaseClient) return;
+    const email = container.querySelector('#auth-email').value.trim();
+    const password = container.querySelector('#auth-password').value;
+    if (!email || password.length < 6) {
+      showToast('Isi email dan password minimal 6 karakter.', 'error');
+      return;
+    }
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    if (error) {
+      showToast(error.message, 'error');
+    } else if (data?.session) {
+      showToast('Akun berhasil dibuat & langsung masuk!', 'success');
+    } else {
+      container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
+      showToast('Pendaftaran berhasil! Cek email Anda untuk konfirmasi sebelum login.', 'success');
+    }
+  });
+}

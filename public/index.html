@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Apartment Takumi — Smart Living &amp; Check-in</title>
+  <link rel="icon" type="image/svg+xml" href="/images/logo-takumi.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header id="app-topbar" class="topbar">
+    <div class="brand" id="brand-home">
+      <img src="/images/logo-takumi.svg" alt="Logo Student Apartment Takumi" class="brand-logo-svg" />
+      <div>
+        <div class="brand-title">Student Apartment Takumi</div>
+        <div class="brand-sub">Smart Living • Harian &amp; Bulanan</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions" id="public-actions">
+      <button id="btn-go-landing" class="btn btn-outline btn-sm hidden">← Beranda</button>
+      <button id="btn-topbar-booking" class="btn btn-primary btn-sm">Booking</button>
+      <button id="btn-go-admin-login" class="btn btn-outline btn-sm">🔐 Login Admin</button>
+    </div>
+
+    <div class="topbar-actions hidden" id="auth-actions">
+      <button id="btn-auth-panel" class="btn btn-primary btn-sm hidden">⚙️ Panel Admin</button>
+      <button id="btn-profile-settings" class="profile-pill" title="Pengaturan Profil">
+        <span id="topbar-avatar" class="topbar-avatar">TA</span>
+        <span id="topbar-user-name" class="topbar-user-name">Admin</span>
+        <span id="topbar-role-badge" class="badge badge-blue">admin</span>
+      </button>
+      <button id="btn-admin-role-settings" class="btn-icon hidden" title="Pengaturan Akun, Role &amp; Asrama" aria-label="Pengaturan Admin">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <button id="btn-logout" class="btn btn-outline btn-sm">Keluar</button>
+    </div>
+  </header>
+
+  <main id="app-root" class="app-shell">
+    <div class="loading-state">Memuat Student Apartment Takumi...</div>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

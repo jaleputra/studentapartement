@@ -26,10 +26,32 @@ const appState = {
   googleEnabled: false,
   session: null,
   profile: null,
+  dormSettings: null,
   activeView: 'landing', // landing | customer | login | admin | ob | profile | role-settings
   loginMode: 'admin', // admin | customer
   pendingBookingTab: null,
 };
+
+function applyAppLogo(logoUrl) {
+  const resolved = logoUrl || '/images/logo-takumi.svg';
+  const topbarLogo = document.getElementById('topbar-brand-logo');
+  if (topbarLogo && topbarLogo.getAttribute('src') !== resolved) {
+    topbarLogo.src = resolved;
+  }
+  const favicon = document.getElementById('app-favicon');
+  if (favicon && favicon.getAttribute('href') !== resolved) {
+    if (resolved.startsWith('data:image/png')) {
+      favicon.type = 'image/png';
+    } else if (resolved.startsWith('data:image/jpeg')) {
+      favicon.type = 'image/jpeg';
+    } else if (resolved.startsWith('data:image/webp')) {
+      favicon.type = 'image/webp';
+    } else {
+      favicon.type = 'image/svg+xml';
+    }
+    favicon.href = resolved;
+  }
+}
 
 const SUPER_ADMIN_EMAIL = 'jaleputra69@gmail.com';
 
@@ -129,6 +151,10 @@ async function renderCurrentView() {
         api.getPricing().catch(() => ({ pricing: null, dormSettings: null })),
         api.getRooms().catch(() => ({ rooms: [] })),
       ]);
+      if (dormSettings) {
+        appState.dormSettings = dormSettings;
+        applyAppLogo(dormSettings.logoUrl);
+      }
 
       renderLandingView(rootEl, {
         pricing,
@@ -163,6 +189,7 @@ async function renderCurrentView() {
     if (!appState.session) {
       renderLoginView(rootEl, appState.supabase, {
         mode: appState.loginMode,
+        logoUrl: appState.dormSettings?.logoUrl,
         onBackHome: () => {
           appState.activeView = 'landing';
           renderCurrentView();
@@ -189,6 +216,11 @@ async function renderCurrentView() {
             appState.profile = savedProfile;
             appState.activeView = isAdminOrSuper(savedProfile.role) ? 'admin' : 'customer-restricted';
             renderCurrentView();
+          },
+          onLogoUpdated: (newLogoUrl) => {
+            if (!appState.dormSettings) appState.dormSettings = {};
+            appState.dormSettings.logoUrl = newLogoUrl;
+            applyAppLogo(newLogoUrl);
           },
         });
         return;
@@ -332,6 +364,15 @@ document.getElementById('btn-logout')?.addEventListener('click', async () => {
 
 async function bootstrap() {
   try {
+    api.getPricing()
+      .then(({ dormSettings }) => {
+        if (dormSettings) {
+          appState.dormSettings = dormSettings;
+          applyAppLogo(dormSettings.logoUrl);
+        }
+      })
+      .catch(() => {});
+
     const searchParams = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const authError = searchParams.get('error_description') || hashParams.get('error_description');

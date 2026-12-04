@@ -1,13 +1,14 @@
 import { showToast } from '../utils.js';
 
-export function renderLoginView(container, supabaseClient, { mode = 'admin', onBackHome } = {}) {
+export function renderLoginView(container, supabaseClient, { mode = 'admin', logoUrl = '/images/logo-takumi.svg', onBackHome } = {}) {
   const isCustomerMode = mode === 'customer';
+  const resolvedLogo = logoUrl || '/images/logo-takumi.svg';
   container.innerHTML = `
     <div class="auth-shell">
       <div class="auth-split-card">
         <div class="auth-side-visual">
           <div class="auth-side-badge">${isCustomerMode ? 'PORTAL PENGHUNI' : 'PORTAL PENGELOLA'}</div>
-          <img src="/images/logo-takumi.svg" alt="Logo Student Apartment Takumi" style="width:68px; height:68px; border-radius:18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(146,64,14,0.14);" />
+          <img src="${resolvedLogo}" alt="Logo Student Apartment Takumi" style="width:68px; height:68px; object-fit:contain; border-radius:18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(146,64,14,0.14);" />
           <h2>Student Apartment Takumi</h2>
           <p>${
             isCustomerMode

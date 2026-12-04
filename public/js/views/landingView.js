@@ -33,6 +33,7 @@ const DEFAULT_TESTIMONIALS = [
 
 export function renderLandingView(container, { pricing, dormSettings, rooms, onStartBooking, onGoAdminLogin }) {
   const dormName = dormSettings?.dormName || 'Student Apartment Takumi';
+  const logoUrl = dormSettings?.logoUrl || '/images/logo-takumi.svg';
   const heroImg = dormSettings?.heroImageUrl || '/images/hero-apartment.jpg';
   const roomImg = dormSettings?.galleryRoomImageUrl || '/images/room-ac.jpg';
   const loungeImg = dormSettings?.galleryLoungeImageUrl || '/images/lounge-study.jpg';
@@ -322,7 +323,7 @@ export function renderLandingView(container, { pricing, dormSettings, rooms, onS
         <div class="footer-top-row">
           <div class="footer-brand-block">
             <div style="display:flex; align-items:center; gap:8px; color:var(--text);">
-              <img src="/images/logo-takumi.svg" alt="Logo Student Apartment Takumi" style="width:24px; height:24px; border-radius:6px;" />
+              <img src="${logoUrl}" alt="Logo ${dormName}" style="width:24px; height:24px; object-fit:contain; border-radius:6px;" />
               <strong>${dormName}</strong>
             </div>
             <div class="footer-address">

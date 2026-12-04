@@ -44,6 +44,7 @@ export function updateDormSettings(store, payload = {}) {
     facilitiesAc: String(payload.facilitiesAc ?? current.facilitiesAc ?? '').trim(),
     qrisMerchantName: String(payload.qrisMerchantName ?? current.qrisMerchantName ?? 'Student Apartment QRIS').trim(),
     qrisImageUrl: String(payload.qrisImageUrl ?? current.qrisImageUrl ?? '').trim(),
+    logoUrl: String(payload.logoUrl ?? current.logoUrl ?? '/images/logo-takumi.svg').trim() || '/images/logo-takumi.svg',
     heroImageUrl: String(payload.heroImageUrl ?? current.heroImageUrl ?? '/images/hero-apartment.jpg').trim() || '/images/hero-apartment.jpg',
     galleryRoomImageUrl: String(payload.galleryRoomImageUrl ?? current.galleryRoomImageUrl ?? '/images/room-ac.jpg').trim() || '/images/room-ac.jpg',
     galleryLoungeImageUrl: String(payload.galleryLoungeImageUrl ?? current.galleryLoungeImageUrl ?? '/images/lounge-study.jpg').trim() || '/images/lounge-study.jpg',

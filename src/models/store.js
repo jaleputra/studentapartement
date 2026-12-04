@@ -76,6 +76,7 @@ export function createDefaultDormSettings() {
     facilitiesAc: 'AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam',
     qrisMerchantName: 'Student Apartment QRIS',
     qrisImageUrl: '',
+    logoUrl: '/images/logo-takumi.svg',
     heroImageUrl: '/images/hero-apartment.jpg',
     galleryRoomImageUrl: '/images/room-ac.jpg',
     galleryLoungeImageUrl: '/images/lounge-study.jpg',

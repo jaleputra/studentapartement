@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS public.dorm_settings (
   facilities_ac TEXT NOT NULL DEFAULT 'AC, Kasur, Lemari, Meja Belajar, Wi-Fi, Kamar Mandi Dalam',
   qris_merchant_name TEXT NOT NULL DEFAULT 'Student Apartment QRIS',
   qris_image_url TEXT NOT NULL DEFAULT '',
+  logo_url TEXT NOT NULL DEFAULT '/images/logo-takumi.svg',
   hero_image_url TEXT NOT NULL DEFAULT '/images/hero-apartment.jpg',
   gallery_room_image_url TEXT NOT NULL DEFAULT '/images/room-ac.jpg',
   gallery_lounge_image_url TEXT NOT NULL DEFAULT '/images/lounge-study.jpg',
@@ -118,6 +119,7 @@ ALTER TABLE public.dorm_settings ADD COLUMN IF NOT EXISTS address TEXT NOT NULL 
 ALTER TABLE public.dorm_settings ADD COLUMN IF NOT EXISTS partners JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE public.dorm_settings ADD COLUMN IF NOT EXISTS home_content JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE public.dorm_settings ADD COLUMN IF NOT EXISTS qris_image_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.dorm_settings ADD COLUMN IF NOT EXISTS logo_url TEXT NOT NULL DEFAULT '/images/logo-takumi.svg';
 ALTER TABLE public.residents ADD COLUMN IF NOT EXISTS occupant_category TEXT NOT NULL DEFAULT 'Mahasiswa';
 ALTER TABLE public.residents ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'putra';
 ALTER TABLE public.residents ADD COLUMN IF NOT EXISTS user_id UUID;

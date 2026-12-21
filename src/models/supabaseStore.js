@@ -342,6 +342,9 @@ export class SupabaseStore extends JsonStore {
   constructor() {
     super();
     this.syncQueue = Promise.resolve();
+    this._lastLoadedAt = 0;
+    this._isSyncing = false;
+    this._refreshPromise = null;
     this.status = {
       configured: isSupabaseConfigured,
       connected: false,
@@ -433,6 +436,7 @@ export class SupabaseStore extends JsonStore {
         console.log(`[Supabase] Terhubung! Memuat ${loaded.rooms.length} kamar, ${loaded.residents.length} penghuni, ${loaded.reservations.length} reservasi.`);
       }
 
+      this._lastLoadedAt = Date.now();
       this.status = {
         configured: true,
         connected: true,
@@ -464,12 +468,41 @@ export class SupabaseStore extends JsonStore {
     return this._initPromise;
   }
 
+  async refreshIfStale(maxAgeMs = 3000) {
+    await this.ensureInitialized();
+    if (!isSupabaseConfigured || !supabase || this._isSyncing) {
+      return this.status;
+    }
+    if (Date.now() - this._lastLoadedAt <= maxAgeMs) {
+      return this.status;
+    }
+    if (!this._refreshPromise) {
+      this._refreshPromise = (async () => {
+        try {
+          await this.syncQueue;
+          return await this.init();
+        } finally {
+          this._refreshPromise = null;
+        }
+      })();
+    }
+    return this._refreshPromise;
+  }
+
   save(nextData = this.data) {
     super.save(nextData);
     if (this.status.tablesReady && supabase) {
       const snapshot = structuredClone(this.data);
       this.syncQueue = this.syncQueue
-        .then(() => this.pushAllToSupabase(snapshot))
+        .then(async () => {
+          this._isSyncing = true;
+          try {
+            await this.pushAllToSupabase(snapshot);
+            this._lastLoadedAt = Date.now();
+          } finally {
+            this._isSyncing = false;
+          }
+        })
         .catch((err) => {
           this.status.error = err.message;
           console.error('[Supabase] Gagal sinkronisasi:', err.message);

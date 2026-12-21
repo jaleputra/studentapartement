@@ -24,7 +24,9 @@ export function createApp(store = supabaseStore) {
 
   app.use('/api', async (req, res, next) => {
     try {
-      if (typeof store.ensureInitialized === 'function') {
+      if (typeof store.refreshIfStale === 'function') {
+        await store.refreshIfStale();
+      } else if (typeof store.ensureInitialized === 'function') {
         await store.ensureInitialized();
       }
       next();

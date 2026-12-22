@@ -29,6 +29,7 @@ export const PAYMENT_STATUS = Object.freeze({
 export const RESERVATION_STATUS = Object.freeze({
   MENUNGGU_PEMBAYARAN: 'menunggu_pembayaran',
   MENUNGGU_VERIFIKASI: 'menunggu_verifikasi',
+  PERSIAPAN_OB: 'persiapan_ob',
   SIAP_CHECKIN: 'siap_checkin',
   CHECKED_IN: 'checked_in',
   PENGAJUAN_CHECKOUT: 'pengajuan_checkout',

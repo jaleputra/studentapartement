@@ -70,12 +70,24 @@ describe('Alur Check-in & Check-out Harian', () => {
     // Tidak bisa check-in sebelum pembayaran terverifikasi
     assert.throws(() => checkInWithPin(store, reservation.id, '123456'), /Pembayaran harus diverifikasi/);
 
-    const { payment } = submitPayment(store, { reservationId: reservation.id });
+    const { payment } = submitPayment(store, { reservationId: reservation.id, proofUrl: 'data:image/jpeg;base64,test' });
     assert.equal(payment.status, PAYMENT_STATUS.MENUNGGU_VERIFIKASI);
+    assert.equal(store.data.obTasks.length, 0);
 
-    const verified = verifyPayment(store, payment.id, { approved: true });
+    // Hanya Finance atau Super Admin yang bisa validasi pembayaran
+    assert.throws(() => verifyPayment(store, payment.id, { approved: true, actorRole: 'admin' }), /Finance/);
+
+    const verified = verifyPayment(store, payment.id, { approved: true, actorRole: 'finance' });
     assert.equal(verified.reservation.paymentStatus, PAYMENT_STATUS.TERVERIFIKASI);
+    assert.equal(verified.reservation.status, RESERVATION_STATUS.PERSIAPAN_OB);
     assert.match(verified.reservation.smartDoorPin, /^\d{6}$/);
+
+    // Tidak bisa check-in sebelum OB selesai menyiapkan kamar
+    assert.throws(() => checkInWithPin(store, reservation.id, verified.reservation.smartDoorPin), /tidak dapat melakukan check-in/);
+
+    startObTask(store, verified.obPrepTask.id);
+    const prepDone = completeObTask(store, verified.obPrepTask.id);
+    assert.equal(prepDone.reservation.status, RESERVATION_STATUS.SIAP_CHECKIN);
 
     const checkedIn = checkInWithPin(store, reservation.id, verified.reservation.smartDoorPin);
     assert.equal(checkedIn.status, RESERVATION_STATUS.CHECKED_IN);
@@ -88,6 +100,47 @@ describe('Alur Check-in & Check-out Harian', () => {
 
     assert.equal(done.reservation.status, RESERVATION_STATUS.SELESAI);
     assert.equal(done.room.status, ROOM_STATUS.TERSEDIA);
+  });
+
+  it('menangani biaya pergantian harian > 0 sampai validasi Finance & serah terima kunci', () => {
+    const store = createMemoryStore();
+    const { qrToken } = scanReceptionQr();
+    const reservation = createReservation(store, {
+      qrToken,
+      rentalType: RENTAL_TYPES.HARIAN,
+      roomId: 'A-105',
+      residentName: 'Budi Santoso',
+      phone: '081200011122',
+      identityNumber: '3273010000111122',
+      occupants: 1,
+      checkInDate: '2026-12-01',
+      checkOutDate: '2026-12-02',
+    });
+
+    const { payment } = submitPayment(store, { reservationId: reservation.id, proofUrl: 'data:image/jpeg;base64,sewa' });
+    const { obPrepTask, reservation: prepRes } = verifyPayment(store, payment.id, { approved: true, actorRole: 'finance' });
+    startObTask(store, obPrepTask.id);
+    completeObTask(store, obPrepTask.id);
+    checkInWithPin(store, reservation.id, prepRes.smartDoorPin);
+
+    const { obTask } = requestDailyCheckout(store, reservation.id);
+    startObTask(store, obTask.id);
+    const insp = completeObTask(store, obTask.id, { damageFee: 75000, notes: 'Gelas pecah' });
+    assert.equal(insp.reservation.status, RESERVATION_STATUS.PENYELESAIAN_TAGIHAN);
+    assert.equal(insp.reservation.extraCharges, 75000);
+    assert.equal(insp.room.status, ROOM_STATUS.MAINTENANCE);
+
+    const { payment: repPay } = submitPayment(store, {
+      reservationId: reservation.id,
+      paymentPurpose: 'biaya_pergantian',
+      method: 'Biaya Pergantian / Kerusakan (QRIS)',
+      proofUrl: 'data:image/jpeg;base64,ganti',
+    });
+    assert.equal(repPay.amount, 75000);
+
+    const done = verifyPayment(store, repPay.id, { approved: true, actorRole: 'finance' });
+    assert.equal(done.reservation.status, RESERVATION_STATUS.SELESAI);
+    assert.equal(store.data.rooms.find((r) => r.id === 'A-105').status, ROOM_STATUS.TERSEDIA);
   });
 });
 
@@ -109,8 +162,10 @@ describe('Alur Check-in & Check-out Bulanan', () => {
     });
 
     const { payment } = submitPayment(store, { reservationId: reservation.id });
-    const { reservation: readyRes } = verifyPayment(store, payment.id, { approved: true });
-    checkInWithPin(store, reservation.id, readyRes.smartDoorPin);
+    const { reservation: prepRes, obPrepTask } = verifyPayment(store, payment.id, { approved: true, actorRole: 'finance' });
+    startObTask(store, obPrepTask.id);
+    completeObTask(store, obPrepTask.id);
+    checkInWithPin(store, reservation.id, prepRes.smartDoorPin);
 
     // Notice kurang dari 14 hari harus ditolak
     assert.throws(() => {

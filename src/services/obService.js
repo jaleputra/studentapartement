@@ -56,13 +56,36 @@ export function completeObTask(store, taskId, { checklist = {}, damageFee = 0, n
   let nextTask = null;
 
   if (task.type === OB_TASK_TYPES.PEMERIKSAAN_CHECKOUT) {
-    if (reservation && reservation.rentalType === RENTAL_TYPES.BULANAN) {
-      reservation.extraCharges = task.damageFee;
+    const fee = Math.max(0, Number(damageFee) || 0);
+    task.damageFee = fee;
+
+    if (fee > 0 && reservation) {
+      // Berlaku Harian & Bulanan: jika ada biaya pergantian, tahan serah terima kunci sampai customer bayar & Finance validasi
+      reservation.extraCharges = fee;
+      reservation.billingSettled = false;
       reservation.status = RESERVATION_STATUS.PENYELESAIAN_TAGIHAN;
-      store.logActivity(task.roomId, 'Pemeriksaan OB Selesai (Menunggu Tagihan)', 'ob');
-    } else {
-      // Check-out Harian: siapkan cleaning kamar atau langsung siap untuk tamu berikutnya
+      if (room && (!task.checkoutScope || task.checkoutScope === 'all')) {
+        room.status = ROOM_STATUS.MAINTENANCE;
+      }
+      store.logActivity(
+        task.roomId,
+        `Pemeriksaan Check-out OB: Biaya Pergantian Rp ${fee.toLocaleString('id-ID')} (Menunggu Bayar & Validasi Finance)`,
+        'ob',
+      );
+    } else if (task.checkoutScope && task.checkoutScope !== 'all') {
+      // Check-out parsial (1 tamu keluar, tidak ada biaya pergantian)
       if (reservation) {
+        reservation.extraCharges = 0;
+      }
+      if (room) {
+        room.status = ROOM_STATUS.TERISI;
+      }
+      store.logActivity(task.roomId, 'Pengecekan, Pembersihan & Pengembalian Kunci 1 Tamu Selesai', 'ob');
+    } else {
+      // Tidak ada biaya pergantian (Rp 0) — berlaku Harian & Bulanan: langsung selesai & serah terima kunci
+      if (reservation) {
+        reservation.extraCharges = 0;
+        reservation.billingSettled = true;
         reservation.status = RESERVATION_STATUS.SELESAI;
         reservation.checkedOutAt = new Date().toISOString();
         const resident = store.data.residents.find((res) => res.id === reservation.residentId);
@@ -74,22 +97,7 @@ export function completeObTask(store, taskId, { checklist = {}, damageFee = 0, n
         room.currentResidentId = null;
       }
 
-      nextTask = {
-        id: `OB-${Date.now().toString().slice(-5)}`,
-        roomId: task.roomId,
-        reservationId: null,
-        rentalType: task.rentalType,
-        type: OB_TASK_TYPES.CLEANING_KAMAR,
-        title: 'Cleaning Kamar',
-        description: 'Persiapan kamar untuk penghuni berikutnya.',
-        status: OB_TASK_STATUS.SELESAI,
-        checklist: { inventaris: true, fasilitas: true, kebersihan: true },
-        damageFee: 0,
-        notes: 'Kamar siap untuk tamu berikutnya.',
-        createdAt: new Date().toISOString(),
-        completedAt: new Date().toISOString(),
-      };
-      store.logActivity(task.roomId, 'Kamar Siap untuk Tamu Berikutnya', 'ob');
+      store.logActivity(task.roomId, 'Check-out OB Selesai — Kunci Diserahterimakan & Kamar Tersedia', 'ob');
     }
   } else if (task.type === OB_TASK_TYPES.CLEANING_KAMAR) {
     if (room) {
@@ -100,8 +108,11 @@ export function completeObTask(store, taskId, { checklist = {}, damageFee = 0, n
   } else if (task.type === OB_TASK_TYPES.CLEANING_PERSIAPAN) {
     if (reservation) {
       reservation.roomCleaned = true;
+      if (reservation.status === RESERVATION_STATUS.PERSIAPAN_OB || reservation.status === RESERVATION_STATUS.MENUNGGU_VERIFIKASI) {
+        reservation.status = RESERVATION_STATUS.SIAP_CHECKIN;
+      }
     }
-    store.logActivity(task.roomId, 'Pembersihan Pra-Check-in Selesai — Kamar Siap Dihuni', 'ob');
+    store.logActivity(task.roomId, 'Pembersihan OB Selesai — Kamar Ready & PIN Aktif', 'ob');
   }
 
   store.save();

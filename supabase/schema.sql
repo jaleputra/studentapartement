@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   email TEXT NOT NULL UNIQUE,
   full_name TEXT NOT NULL DEFAULT '',
   avatar_url TEXT DEFAULT '',
-  role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('super_admin', 'admin', 'ob', 'customer')),
+  role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('super_admin', 'admin', 'finance', 'ob', 'customer')),
   phone TEXT DEFAULT '',
   updated_by UUID,
   role_assigned_at TIMESTAMPTZ,
@@ -19,9 +19,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 -- Penyesuaian constraint & kolom jika tabel profiles sudah dibuat sebelumnya
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK (role IN ('super_admin', 'admin', 'ob', 'customer'));
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK (role IN ('super_admin', 'admin', 'finance', 'ob', 'customer'));
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS updated_by UUID;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS role_assigned_at TIMESTAMPTZ;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS password_hash TEXT DEFAULT '';
 UPDATE public.profiles SET role = 'super_admin' WHERE LOWER(email) = 'jaleputra69@gmail.com';
 
 -- Trigger otomatis saat akun baru mendaftar:
@@ -173,6 +174,9 @@ CREATE TABLE IF NOT EXISTS public.reservations (
   notice_days_before_checkout INTEGER,
   extra_charges NUMERIC(12, 2) NOT NULL DEFAULT 0,
   billing_settled BOOLEAN NOT NULL DEFAULT FALSE,
+  room_cleaned BOOLEAN NOT NULL DEFAULT FALSE,
+  checkout_scope TEXT DEFAULT 'all',
+  checked_out_guests JSONB NOT NULL DEFAULT '[]'::jsonb,
   cancel_reason TEXT,
   checked_in_at TIMESTAMPTZ,
   checkout_requested_at TIMESTAMPTZ,
@@ -189,6 +193,9 @@ CREATE TABLE IF NOT EXISTS public.payments (
   amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   method TEXT NOT NULL DEFAULT 'QRIS / Transfer Bank',
   status TEXT NOT NULL DEFAULT 'menunggu_verifikasi',
+  proof_url TEXT DEFAULT '',
+  proof_name TEXT DEFAULT '',
+  verified_by TEXT DEFAULT '',
   paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   verified_at TIMESTAMPTZ
 );
@@ -200,6 +207,7 @@ CREATE TABLE IF NOT EXISTS public.ob_tasks (
   reservation_id TEXT REFERENCES public.reservations(id) ON DELETE SET NULL,
   rental_type TEXT NOT NULL DEFAULT 'harian',
   type TEXT NOT NULL,
+  checkout_scope TEXT DEFAULT 'all',
   title TEXT NOT NULL,
   description TEXT DEFAULT '',
   status TEXT NOT NULL DEFAULT 'belum_dikerjakan',
@@ -284,3 +292,5 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+NOTIFY pgrst, 'reload schema';

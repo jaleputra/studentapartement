@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { showToast } from './utils.js';
 import { renderAdminView } from './views/adminView.js';
 import { renderCustomerView, setCustomerTab } from './views/customerView.js';
+import { renderFinanceView } from './views/financeView.js';
 import { renderLandingView } from './views/landingView.js';
 import { renderLoginView } from './views/loginView.js';
 import { renderObView } from './views/obView.js';
@@ -71,7 +72,7 @@ function isAdminOrSuper(role) {
 }
 
 function isStaffRole(role) {
-  return isAdminOrSuper(role) || role === 'ob';
+  return isAdminOrSuper(role) || role === 'finance' || role === 'ob';
 }
 
 function updateTopbarUI() {
@@ -102,18 +103,22 @@ function updateTopbarUI() {
       ? 'SUPER ADMIN'
       : activeRole === 'admin'
         ? 'ADMIN'
-        : activeRole === 'ob'
-          ? 'OB'
-          : 'CUSTOMER';
+        : activeRole === 'finance'
+          ? 'FINANCE'
+          : activeRole === 'ob'
+            ? 'OB'
+            : 'CUSTOMER';
 
   if (authPanelBtn) {
     authPanelBtn.classList.toggle('hidden', appState.activeView !== 'landing');
     authPanelBtn.textContent =
       activeRole === 'ob'
         ? '🧹 Panel OB'
-        : canAccessAdmin
-          ? '⚙️ Panel Admin'
-          : '🛏️ Dashboard Saya';
+        : activeRole === 'finance'
+          ? '💼 Panel Finance'
+          : canAccessAdmin
+            ? '⚙️ Panel Admin'
+            : '🛏️ Dashboard Saya';
   }
   if (adminRoleSettingsBtn) {
     adminRoleSettingsBtn.classList.toggle('hidden', !canAccessAdmin);
@@ -175,7 +180,7 @@ async function renderCurrentView() {
         onGoAdminLogin: () => {
           if (appState.session) {
             const r = getEffectiveRole();
-            appState.activeView = isAdminOrSuper(r) ? 'admin' : r === 'ob' ? 'ob' : 'customer';
+            appState.activeView = isAdminOrSuper(r) ? 'admin' : r === 'finance' ? 'finance' : r === 'ob' ? 'ob' : 'customer';
           } else {
             appState.loginMode = 'admin';
             appState.activeView = 'login';
@@ -192,6 +197,28 @@ async function renderCurrentView() {
         logoUrl: appState.dormSettings?.logoUrl,
         onBackHome: () => {
           appState.activeView = 'landing';
+          renderCurrentView();
+        },
+        onDirectAuthSuccess: async (session, profile) => {
+          try {
+            localStorage.setItem('takumi_direct_session', JSON.stringify({ session, profile }));
+          } catch {
+            // Abaikan error storage
+          }
+          appState.session = session;
+          appState.profile = profile;
+          const r = getEffectiveRole();
+          if (isAdminOrSuper(r)) {
+            appState.activeView = 'admin';
+          } else if (r === 'finance') {
+            appState.activeView = 'finance';
+          } else if (r === 'ob') {
+            appState.activeView = 'ob';
+          } else {
+            setCustomerTab(appState.pendingBookingTab || 'dashboard');
+            appState.pendingBookingTab = null;
+            appState.activeView = 'customer';
+          }
           renderCurrentView();
         },
       });
@@ -250,7 +277,9 @@ async function renderCurrentView() {
     }
 
     if (canAccessAdmin) {
-      await renderAdminView(rootEl);
+      await renderAdminView(rootEl, appState.session.user, appState.profile);
+    } else if (userRole === 'finance') {
+      await renderFinanceView(rootEl, appState.session.user, appState.profile);
     } else if (userRole === 'ob') {
       await renderObView(rootEl);
     } else {
@@ -280,6 +309,8 @@ async function syncUserProfile(session, { redirectToRole = false } = {}) {
       const r = appState.profile?.role;
       if (isAdminOrSuper(r)) {
         appState.activeView = 'admin';
+      } else if (r === 'finance') {
+        appState.activeView = 'finance';
       } else if (r === 'ob') {
         appState.activeView = 'ob';
       } else {
@@ -353,7 +384,12 @@ document.getElementById('btn-admin-role-settings')?.addEventListener('click', ()
 
 document.getElementById('btn-logout')?.addEventListener('click', async () => {
   if (appState.supabase) {
-    await appState.supabase.auth.signOut();
+    await appState.supabase.auth.signOut().catch(() => {});
+  }
+  try {
+    localStorage.removeItem('takumi_direct_session');
+  } catch {
+    // Abaikan
   }
   appState.session = null;
   appState.profile = null;
@@ -394,6 +430,17 @@ async function bootstrap() {
 
       const { data } = await appState.supabase.auth.getSession();
       appState.session = data?.session || null;
+      if (!appState.session) {
+        try {
+          const savedDirect = JSON.parse(localStorage.getItem('takumi_direct_session') || 'null');
+          if (savedDirect?.session?.user?.id) {
+            appState.session = savedDirect.session;
+            appState.profile = savedDirect.profile || null;
+          }
+        } catch {
+          // Abaikan
+        }
+      }
       if (appState.session) {
         await syncUserProfile(appState.session, { redirectToRole: isAuthCallback });
         if (isAuthCallback) {

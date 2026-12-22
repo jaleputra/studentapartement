@@ -22,7 +22,7 @@ export function createCheckoutRouter(store) {
 
   router.post('/:reservationId/daily', async (req, res, next) => {
     try {
-      const result = requestDailyCheckout(store, req.params.reservationId);
+      const result = requestDailyCheckout(store, req.params.reservationId, req.body || {});
       if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {

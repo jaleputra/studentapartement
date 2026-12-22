@@ -173,6 +173,9 @@ function reservationToDb(r) {
     notice_days_before_checkout: r.noticeDaysBeforeCheckout ?? null,
     extra_charges: Number(r.extraCharges) || 0,
     billing_settled: Boolean(r.billingSettled),
+    room_cleaned: Boolean(r.roomCleaned),
+    checkout_scope: r.checkoutScope || 'all',
+    checked_out_guests: Array.isArray(r.checkedOutGuests) ? r.checkedOutGuests : [],
     cancel_reason: r.cancelReason ?? null,
     checked_in_at: r.checkedInAt ?? null,
     checkout_requested_at: r.checkoutRequestedAt ?? null,
@@ -210,6 +213,9 @@ function reservationFromDb(row) {
     noticeDaysBeforeCheckout: row.notice_days_before_checkout ?? null,
     extraCharges: Number(row.extra_charges) || 0,
     billingSettled: Boolean(row.billing_settled),
+    roomCleaned: Boolean(row.room_cleaned),
+    checkoutScope: row.checkout_scope || 'all',
+    checkedOutGuests: Array.isArray(row.checked_out_guests) ? row.checked_out_guests : [],
     ...(row.cancel_reason ? { cancelReason: row.cancel_reason } : {}),
     ...(row.checked_in_at ? { checkedInAt: row.checked_in_at } : {}),
     ...(row.checkout_requested_at ? { checkoutRequestedAt: row.checkout_requested_at } : {}),
@@ -227,6 +233,9 @@ function paymentToDb(p) {
     amount: Number(p.amount) || 0,
     method: p.method ?? 'QRIS / Transfer Bank',
     status: p.status,
+    proof_url: p.proofUrl ?? '',
+    proof_name: p.proofName ?? '',
+    verified_by: p.verifiedBy ?? '',
     paid_at: p.paidAt || new Date().toISOString(),
     verified_at: p.verifiedAt ?? null,
   };
@@ -241,6 +250,9 @@ function paymentFromDb(row) {
     amount: Number(row.amount) || 0,
     method: row.method,
     status: row.status,
+    proofUrl: row.proof_url || '',
+    proofName: row.proof_name || '',
+    verifiedBy: row.verified_by || '',
     paidAt: row.paid_at,
     verifiedAt: row.verified_at ?? null,
   };
@@ -253,6 +265,7 @@ function obTaskToDb(t) {
     reservation_id: t.reservationId ?? null,
     rental_type: t.rentalType ?? 'harian',
     type: t.type,
+    checkout_scope: t.checkoutScope ?? 'all',
     title: t.title,
     description: t.description ?? '',
     status: t.status,
@@ -272,6 +285,7 @@ function obTaskFromDb(row) {
     reservationId: row.reservation_id ?? null,
     rentalType: row.rental_type,
     type: row.type,
+    checkoutScope: row.checkout_scope || 'all',
     title: row.title,
     description: row.description ?? '',
     status: row.status,
@@ -345,6 +359,7 @@ export class SupabaseStore extends JsonStore {
     this._lastLoadedAt = 0;
     this._isSyncing = false;
     this._refreshPromise = null;
+    this._syncedState = null;
     this.status = {
       configured: isSupabaseConfigured,
       connected: false,
@@ -412,13 +427,14 @@ export class SupabaseStore extends JsonStore {
           (this.data?.reservations?.length || 0) > 0;
         if (hasLocalData) {
           this.data.dormSettings = loadedDormSettings || this.data.dormSettings || createDefaultDormSettings();
-          await this.pushAllToSupabase(this.data);
+          await this.pushAllToSupabase(this.data, { forceFull: true });
           console.log(`[Supabase] Menyinkronkan ${this.data.rooms.length} kamar lokal ke Supabase.`);
         } else {
           const empty = createSeedData();
           empty.dormSettings = loadedDormSettings;
           empty.expenses = loadedExpenses;
           super.save(empty);
+          this._recordSyncedState(empty);
           console.log('[Supabase] Terhubung! Database kosong dan siap digunakan dengan data real.');
         }
       } else {
@@ -433,6 +449,7 @@ export class SupabaseStore extends JsonStore {
           expenses: loadedExpenses,
         };
         super.save(loaded);
+        this._recordSyncedState(loaded);
         console.log(`[Supabase] Terhubung! Memuat ${loaded.rooms.length} kamar, ${loaded.residents.length} penghuni, ${loaded.reservations.length} reservasi.`);
       }
 
@@ -468,7 +485,7 @@ export class SupabaseStore extends JsonStore {
     return this._initPromise;
   }
 
-  async refreshIfStale(maxAgeMs = 3000) {
+  async refreshIfStale(maxAgeMs = 15000) {
     await this.ensureInitialized();
     if (!isSupabaseConfigured || !supabase || this._isSyncing) {
       return this.status;
@@ -515,12 +532,35 @@ export class SupabaseStore extends JsonStore {
     return this.status;
   }
 
+  _serializeRows(rows = []) {
+    const map = new Map();
+    for (const row of rows) {
+      if (row && row.id !== undefined) {
+        map.set(row.id, JSON.stringify(row));
+      }
+    }
+    return map;
+  }
+
+  _recordSyncedState(snapshot) {
+    this._syncedState = {
+      dormSettings: snapshot.dormSettings ? JSON.stringify(snapshot.dormSettings) : '',
+      rooms: this._serializeRows(snapshot.rooms),
+      residents: this._serializeRows(snapshot.residents),
+      reservations: this._serializeRows(snapshot.reservations),
+      payments: this._serializeRows(snapshot.payments),
+      obTasks: this._serializeRows(snapshot.obTasks),
+      activities: this._serializeRows(snapshot.activities),
+      expenses: this._serializeRows(snapshot.expenses),
+    };
+  }
+
   async resetAsync() {
     const seed = createSeedData();
     super.save(seed);
     if (this.status.tablesReady && supabase) {
       await this.flush();
-      await this.pushAllToSupabase(seed);
+      await this.pushAllToSupabase(seed, { forceFull: true });
     }
     return this.data;
   }
@@ -549,7 +589,41 @@ export class SupabaseStore extends JsonStore {
     return { message: `Terlalu banyak kolom tidak ditemukan pada tabel ${table}` };
   }
 
-  async syncTable(table, rows, toDbFn) {
+  async syncTable(table, stateKey, rows, toDbFn, { forceFull = false } = {}) {
+    const prevMap = !forceFull && this._syncedState ? this._syncedState[stateKey] : null;
+    if (prevMap) {
+      const changed = [];
+      const keepIds = new Set();
+      for (const row of rows) {
+        keepIds.add(row.id);
+        const serialized = JSON.stringify(row);
+        if (prevMap.get(row.id) !== serialized) {
+          changed.push(row);
+        }
+      }
+      const toDelete = [];
+      for (const oldId of prevMap.keys()) {
+        if (!keepIds.has(oldId)) {
+          toDelete.push(oldId);
+        }
+      }
+
+      if (changed.length === 0 && toDelete.length === 0) {
+        return;
+      }
+
+      if (changed.length > 0) {
+        const mapped = changed.map(toDbFn);
+        const upsertErr = await this.upsertWithColumnFallback(table, mapped);
+        if (upsertErr) throw new Error(`[${table}] upsert: ${upsertErr.message}`);
+      }
+      if (toDelete.length > 0) {
+        const { error: delErr } = await supabase.from(table).delete().in('id', toDelete);
+        if (delErr) throw new Error(`[${table}] delete: ${delErr.message}`);
+      }
+      return;
+    }
+
     const mapped = rows.map(toDbFn);
     if (mapped.length > 0) {
       const upsertErr = await this.upsertWithColumnFallback(table, mapped);
@@ -568,30 +642,42 @@ export class SupabaseStore extends JsonStore {
     }
   }
 
-  async pushAllToSupabase(snapshot) {
+  async pushAllToSupabase(snapshot, { forceFull = false } = {}) {
     if (!supabase) return;
-    // Sinkronkan pengaturan asrama (abaikan jika tabel dorm_settings belum dibuat)
-    if (snapshot.dormSettings) {
+    const prevSettings = !forceFull && this._syncedState ? this._syncedState.dormSettings : null;
+    const nextSettingsJson = snapshot.dormSettings ? JSON.stringify(snapshot.dormSettings) : '';
+
+    // Sinkronkan pengaturan asrama hanya jika berubah atau forceFull
+    if (snapshot.dormSettings && (forceFull || prevSettings === null || prevSettings !== nextSettingsJson)) {
       const settingsErr = await this.upsertWithColumnFallback('dorm_settings', dormSettingsToDb(snapshot.dormSettings));
       if (settingsErr && !settingsErr.message.includes('dorm_settings')) {
         throw new Error(`[dorm_settings] upsert: ${settingsErr.message}`);
       }
     }
+
+    const opts = { forceFull };
     // Urutan penting untuk foreign key:
-    // 1. rooms -> 2. residents -> 3. reservations -> 4. payments & ob_tasks & activities
-    await this.syncTable('rooms', snapshot.rooms, roomToDb);
-    await this.syncTable('residents', snapshot.residents, residentToDb);
-    await this.syncTable('reservations', snapshot.reservations, reservationToDb);
-    await this.syncTable('payments', snapshot.payments, paymentToDb);
-    await this.syncTable('ob_tasks', snapshot.obTasks, obTaskToDb);
-    await this.syncTable('activities', snapshot.activities, activityToDb);
+    // 1. rooms -> 2. residents -> 3. reservations -> 4. payments & ob_tasks & activities & expenses (paralel)
+    await this.syncTable('rooms', 'rooms', snapshot.rooms, roomToDb, opts);
+    await this.syncTable('residents', 'residents', snapshot.residents, residentToDb, opts);
+    await this.syncTable('reservations', 'reservations', snapshot.reservations, reservationToDb, opts);
+
+    const parallelTasks = [
+      this.syncTable('payments', 'payments', snapshot.payments, paymentToDb, opts),
+      this.syncTable('ob_tasks', 'obTasks', snapshot.obTasks, obTaskToDb, opts),
+      this.syncTable('activities', 'activities', snapshot.activities, activityToDb, opts),
+    ];
+
     if (Array.isArray(snapshot.expenses)) {
-      try {
-        await this.syncTable('expenses', snapshot.expenses, expenseToDb);
-      } catch (err) {
-        if (!err.message.includes('expenses')) throw err;
-      }
+      parallelTasks.push(
+        this.syncTable('expenses', 'expenses', snapshot.expenses, expenseToDb, opts).catch((err) => {
+          if (!err.message.includes('expenses')) throw err;
+        }),
+      );
     }
+
+    await Promise.all(parallelTasks);
+    this._recordSyncedState(snapshot);
 
     this.status.connected = true;
     this.status.lastSyncedAt = new Date().toISOString();

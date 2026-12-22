@@ -22,11 +22,13 @@ export function createPaymentRouter(store) {
   router.post('/:id/verify', async (req, res, next) => {
     try {
       const approved = req.body?.approved !== false;
-      const result = verifyPayment(store, req.params.id, { approved });
+      const actorRole = req.body?.actorRole || null;
+      const verifierEmail = req.body?.verifierEmail || '';
+      const result = verifyPayment(store, req.params.id, { approved, actorRole, verifierEmail });
       if (typeof store.flush === 'function') await store.flush();
       res.json(result);
     } catch (err) {
-      err.status = 400;
+      err.status = err.message.includes('Finance') ? 403 : 400;
       next(err);
     }
   });

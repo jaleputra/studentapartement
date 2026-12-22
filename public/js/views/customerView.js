@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { formatRupiah, initMobileSidebarDrawer, renderBadge, showToast } from '../utils.js';
+import { compressProofToDataUrl, formatRupiah, initMobileSidebarDrawer, renderBadge, renderProcessTimeline, showToast } from '../utils.js';
 
 const todayStr = new Date().toISOString().slice(0, 10);
 const tomorrowStr = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
@@ -25,10 +25,12 @@ export function setCustomerTab(tabName) {
 
 export async function renderCustomerView(container, currentUser = state.currentUser) {
   if (currentUser) state.currentUser = currentUser;
-  const [{ reservations }, { rooms }, { pricing, dormSettings }] = await Promise.all([
+  const [{ reservations }, { rooms }, { pricing, dormSettings }, { payments }, { tasks: obTasks }] = await Promise.all([
     api.getReservations(state.currentUser),
     api.getRooms(),
     api.getPricing(),
+    api.getPayments().catch(() => ({ payments: [] })),
+    api.getObTasks().catch(() => ({ tasks: [] })),
   ]);
 
   const activeRes =
@@ -63,7 +65,7 @@ export async function renderCustomerView(container, currentUser = state.currentU
   const content = container.querySelector('#customer-content');
 
   if (state.tab === 'dashboard') {
-    renderDashboard(content, activeRes, reservations, container);
+    renderDashboard(content, activeRes, reservations, container, payments, obTasks, dormSettings);
   } else if (state.tab === 'checkin-harian') {
     renderCheckinWizard(content, 'harian', rooms, reservations, pricing, dormSettings, container);
   } else if (state.tab === 'checkin-bulanan') {
@@ -75,7 +77,24 @@ export async function renderCustomerView(container, currentUser = state.currentU
   }
 }
 
-function renderDashboard(content, activeRes, reservations, rootContainer) {
+function renderDashboard(content, activeRes, reservations, rootContainer, payments = [], obTasks = [], dormSettings = null) {
+  const isCompleted = activeRes?.status === 'selesai';
+  const isPinUnlocked = Boolean(
+    activeRes &&
+    activeRes.smartDoorPin &&
+    ['siap_checkin', 'checked_in'].includes(activeRes.status),
+  );
+  const replacementPayment = activeRes
+    ? payments.find((p) => p.reservationId === activeRes.id && String(p.method || '').toLowerCase().includes('pergantian'))
+    : null;
+  const coObTask = activeRes
+    ? obTasks.find((t) => t.reservationId === activeRes.id && t.type === 'pemeriksaan_checkout')
+    : null;
+  const needsReplacementPay = Boolean(
+    activeRes &&
+    activeRes.status === 'penyelesaian_tagihan' &&
+    Number(activeRes.extraCharges) > 0,
+  );
   content.innerHTML = `
     <div class="card">
       <div class="card-header">
@@ -93,7 +112,7 @@ function renderDashboard(content, activeRes, reservations, rootContainer) {
         <div class="grid-2" style="align-items: center;">
           <div>
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-              <span class="badge badge-blue">Reservasi Aktif (${activeRes.rentalType.toUpperCase()})</span>
+              <span class="badge ${isCompleted ? 'badge-teal' : 'badge-blue'}">${isCompleted ? 'Check-out Selesai' : `Reservasi Aktif (${activeRes.rentalType.toUpperCase()})`}</span>
               ${renderBadge(activeRes.paymentStatus)}
               ${renderBadge(activeRes.status)}
             </div>
@@ -102,28 +121,99 @@ function renderDashboard(content, activeRes, reservations, rootContainer) {
               <div>📅 Check-in: <strong>${activeRes.checkInDate} (${activeRes.checkInTime})</strong></div>
               <div>📅 Check-out: <strong>${activeRes.checkOutDate} (${activeRes.checkOutTime})</strong></div>
               <div>👥 Penghuni: <strong>${activeRes.occupants} orang</strong> • Total: <strong>${formatRupiah(activeRes.totalPrice)}</strong></div>
+              ${Number(activeRes.extraCharges) > 0 ? `<div>💸 Biaya Pergantian: <strong>${formatRupiah(activeRes.extraCharges)}</strong> ${isCompleted ? '<span class="badge badge-green">Lunas &amp; Divalidasi Finance</span>' : ''}</div>` : ''}
             </div>
 
             <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
-              ${activeRes.smartDoorPin ? `
+              ${isCompleted ? `
+                <span class="badge badge-teal" style="padding:8px 12px; font-size:13px;">✅ Check-out Selesai — Kunci Sudah Diserahterimakan</span>
+              ` : isPinUnlocked && activeRes.status === 'siap_checkin' ? `
                 <button class="btn btn-primary" id="btn-enter-pin">🔐 Check-in Sekarang (PIN: ${activeRes.smartDoorPin})</button>
+                <button class="btn btn-outline" id="btn-go-checkout">🚪 Ajukan Check-out</button>
+              ` : activeRes.status === 'checked_in' ? `
+                <span class="badge badge-blue" style="padding:8px 12px;">✅ Sedang Menghuni Kamar</span>
+                <button class="btn btn-outline" id="btn-go-checkout">🚪 Ajukan Check-out</button>
+              ` : activeRes.status === 'penyelesaian_tagihan' ? `
+                <span class="badge badge-amber" style="padding:8px 12px;">💸 Menunggu Pembayaran / Validasi Biaya Pergantian</span>
+              ` : activeRes.status === 'pemeriksaan_ob' ? `
+                <span class="badge badge-amber" style="padding:8px 12px;">🧽 Proses Pemeriksaan Check-out oleh OB</span>
               ` : `
-                <button class="btn btn-primary" disabled>🔒 PIN Menunggu Verifikasi Pembayaran</button>
+                <button class="btn btn-primary" disabled>🔒 ${activeRes.status === 'persiapan_ob' ? 'Menunggu Persiapan OB' : 'PIN Menunggu Validasi Finance &amp; OB'}</button>
               `}
-              <button class="btn btn-outline" id="btn-go-checkout">🚪 Ajukan Check-out</button>
             </div>
           </div>
 
-          <div class="pin-box">
-            <div style="font-size:13px; opacity:0.9;">PIN Smart Door Kamar ${activeRes.roomId}</div>
-            <div class="pin-code">${activeRes.smartDoorPin || '------'}</div>
-            <div style="font-size:12px; opacity:0.85;">
-              ${activeRes.smartDoorPin
-                ? 'Pembayaran terverifikasi. Gunakan PIN ini untuk membuka pintu kamar.'
-                : 'PIN akses diberikan setelah pembayaran terverifikasi oleh Admin.'}
+          ${isCompleted ? `
+            <div class="pin-box" style="background:linear-gradient(135deg, #0f766e, #16a34a);">
+              <div style="font-size:13px; opacity:0.95;">Status Reservasi Kamar ${activeRes.roomId}</div>
+              <div class="pin-code" style="font-size:24px; letter-spacing:2px;">CHECK-OUT SELESAI</div>
+              <div style="font-size:12.5px; opacity:0.92;">
+                Seluruh proses check-out dan serah terima kunci telah selesai divalidasi. Terima kasih telah menginap di Student Apartment Takumi!
+              </div>
+            </div>
+          ` : `
+            <div class="pin-box">
+              <div style="font-size:13px; opacity:0.9;">PIN Smart Door Kamar ${activeRes.roomId}</div>
+              <div class="pin-code">${isPinUnlocked ? activeRes.smartDoorPin : '------'}</div>
+              <div style="font-size:12px; opacity:0.85;">
+                ${isPinUnlocked
+                  ? '<strong>Kamar Ready!</strong> Gunakan PIN ini untuk membuka pintu kamar.'
+                  : activeRes.status === 'persiapan_ob'
+                    ? 'Pembayaran tervalidasi Finance. PIN akan tampil otomatis setelah OB selesai menyiapkan kamar.'
+                    : 'PIN akses diberikan setelah pembayaran divalidasi Finance &amp; kamar disiapkan OB.'}
+              </div>
+              <div style="font-size:11.5px; opacity:0.85; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.28);">
+                atau hubungi admin untuk mengambil kunci
+              </div>
+            </div>
+          `}
+        </div>
+
+        <div style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:12px;">
+          <div style="font-size:12.5px; font-weight:700; color:var(--text); margin-bottom:4px;">📍 Timeline Proses Orderan Anda</div>
+          ${renderProcessTimeline(activeRes, payments, obTasks)}
+        </div>
+
+        ${needsReplacementPay ? `
+          <div class="qris-card" style="margin-top:14px; border-color:#f59e0b; background:#fffbeb;">
+            <div class="qris-header" style="background:#fef3c7; border-bottom-color:#fcd34d;">
+              <span class="badge badge-amber">💸 TAGIHAN BIAYA PERGANTIAN (CHECK-OUT)</span>
+              <strong>${dormSettings?.qrisMerchantName || 'Student Apartment QRIS'}</strong>
+            </div>
+            <div class="qris-body">
+              ${
+                dormSettings?.qrisImageUrl
+                  ? `<img src="${dormSettings.qrisImageUrl}" alt="QRIS Pembayaran Pergantian" style="width:156px; height:156px; object-fit:contain; background:#fff; padding:6px; border-radius:12px; border:1px solid var(--border);" />`
+                  : buildQrisSvg(`${activeRes.id}-GANTI-${activeRes.extraCharges}`)
+              }
+              <div class="qris-details">
+                <div style="font-size:12.5px; color:#92400e;">Hasil Pemeriksaan OB — Biaya Pergantian / Kerusakan</div>
+                <div style="font-size:22px; font-weight:800; color:#92400e; margin:2px 0 6px;">${formatRupiah(activeRes.extraCharges)}</div>
+                ${coObTask?.notes ? `<div style="font-size:12.5px; color:#78350f; margin-bottom:8px;">Catatan OB: <strong>${coObTask.notes}</strong></div>` : ''}
+                ${replacementPayment?.status === 'menunggu_verifikasi' ? `
+                  <div class="info-banner" style="margin:0;">
+                    ⏳ <strong>Bukti Bayar Pergantian Sudah Terkirim!</strong><br/>
+                    Menunggu validasi dari tim <strong>Finance</strong>. Setelah divalidasi, kunci dapat diserahterimakan &amp; check-out selesai.
+                  </div>
+                ` : `
+                  ${replacementPayment?.status === 'ditolak' ? `
+                    <div class="info-banner" style="background:#fef2f2; border-color:#fca5a5; color:#991b1b; margin-bottom:8px;">
+                      Bukti pembayaran sebelumnya ditolak Finance. Silakan upload ulang bukti pembayaran pergantian.
+                    </div>
+                  ` : ''}
+                  <div class="form-group" style="margin-bottom:8px;">
+                    <label for="rep-proof-file" style="font-size:12px;">Upload Bukti Pembayaran Pergantian (Foto / Screenshot) *</label>
+                    <input type="file" id="rep-proof-file" accept="image/*" />
+                    <img id="rep-proof-preview" class="hidden" alt="Preview Bukti Pergantian" style="margin-top:6px; max-width:150px; max-height:100px; border-radius:8px; border:1px solid var(--border); object-fit:contain; background:#fff;" />
+                  </div>
+                  <button type="button" class="btn btn-green btn-sm" id="btn-pay-replacement" data-id="${activeRes.id}">
+                    📤 Kirim Bukti Bayar Pergantian ke Finance
+                  </button>
+                `}
+              </div>
             </div>
           </div>
-        </div>
+        ` : ''}
       ` : '<p>Belum ada reservasi aktif. Silakan buat reservasi Harian atau Bulanan.</p>'}
 
       <div class="info-banner" style="margin-top: 16px;">
@@ -198,6 +288,49 @@ function renderDashboard(content, activeRes, reservations, rootContainer) {
     state.tab = 'checkout';
     renderCustomerView(rootContainer);
   });
+  content.querySelector('#rep-proof-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    const prev = content.querySelector('#rep-proof-preview');
+    if (!file || !prev) return;
+    try {
+      const dataUrl = await compressProofToDataUrl(file);
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+      prev.dataset.proofUrl = dataUrl;
+      prev.dataset.proofName = file.name || 'bukti-pergantian.jpg';
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  content.querySelector('#btn-pay-replacement')?.addEventListener('click', async (e) => {
+    try {
+      const fileInput = content.querySelector('#rep-proof-file');
+      const prev = content.querySelector('#rep-proof-preview');
+      let proofUrl = prev?.dataset?.proofUrl || '';
+      let proofName = prev?.dataset?.proofName || '';
+      if (!proofUrl && fileInput?.files?.[0]) {
+        proofUrl = await compressProofToDataUrl(fileInput.files[0]);
+        proofName = fileInput.files[0].name || 'bukti-pergantian.jpg';
+      }
+      if (!proofUrl) {
+        showToast('Silakan upload bukti pembayaran pergantian terlebih dahulu.', 'error');
+        return;
+      }
+      await api.submitPayment({
+        reservationId: e.target.dataset.id,
+        method: 'Biaya Pergantian / Kerusakan (QRIS)',
+        paymentPurpose: 'biaya_pergantian',
+        proofUrl,
+        proofName,
+      });
+      showToast('Bukti bayar pergantian terkirim ke Finance untuk validasi!', 'success');
+      renderCustomerView(rootContainer);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   content.querySelector('#btn-enter-pin')?.addEventListener('click', async () => {
     try {
       const res = await api.checkInWithPin(activeRes.id, activeRes.smartDoorPin);
@@ -608,8 +741,13 @@ function renderCheckinWizard(content, rentalType, rooms, reservations, pricing, 
                   <div style="font-size:12.5px; color:var(--muted);">Nominal Pembayaran</div>
                   <div style="font-size:24px; font-weight:800; color:var(--text); margin:2px 0 8px;">${formatRupiah(pendingRes.totalPrice)}</div>
                   <div style="font-size:12.5px; color:var(--muted);">ID Reservasi: <strong>${pendingRes.id}</strong></div>
-                  <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Kamar: <strong>${pendingRes.roomId}</strong> (${pendingRes.rentalType})</div>
-                  <button class="btn btn-primary" id="btn-pay-now" data-id="${pendingRes.id}">✅ Saya Sudah Bayar via QRIS</button>
+                  <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Kamar: <strong>${pendingRes.roomId}</strong> (${pendingRes.rentalType})</div>
+                  <div class="form-group" style="margin-bottom:10px;">
+                    <label for="cust-proof-file" style="font-size:12.5px;">Upload Bukti Pembayaran (Screenshot / Foto Transfer QRIS) *</label>
+                    <input type="file" id="cust-proof-file" accept="image/*" required />
+                    <img id="cust-proof-preview" class="hidden" alt="Preview Bukti Bayar" style="margin-top:6px; max-width:160px; max-height:110px; border-radius:8px; border:1px solid var(--border); object-fit:contain;" />
+                  </div>
+                  <button class="btn btn-primary" id="btn-pay-now" data-id="${pendingRes.id}">📤 Kirim Bukti Pembayaran ke Finance</button>
                 </div>
               </div>
             </div>
@@ -617,16 +755,24 @@ function renderCheckinWizard(content, rentalType, rooms, reservations, pricing, 
 
           ${pendingRes.status === 'menunggu_verifikasi' ? `
             <div class="info-banner">
-              <strong>Verifikasi Pembayaran &amp; Pembersihan Kamar (12.00 – 14.00 WIB)</strong><br/>
-              Pembayaran QRIS sebesar <strong>${formatRupiah(pendingRes.totalPrice)}</strong> sudah dikirim. Tim OB menerima notifikasi untuk membersihkan kamar sebelum Anda masuk (antara pukul 12.00–14.00 WIB), sementara Admin memverifikasi pembayaran dan menerbitkan PIN Smart Door.
+              <strong>Menunggu Validasi Finance</strong><br/>
+              Bukti pembayaran QRIS sebesar <strong>${formatRupiah(pendingRes.totalPrice)}</strong> sudah terkirim ke tim <strong>Finance</strong> untuk dicek dan divalidasi. Setelah tervalidasi, tugas persiapan kamar akan otomatis diteruskan ke tim OB.
+            </div>
+          ` : ''}
+
+          ${pendingRes.status === 'persiapan_ob' ? `
+            <div class="info-banner">
+              <strong>Pembayaran Tervalidasi Finance — Persiapan Kamar oleh OB</strong><br/>
+              Pembayaran Anda sudah valid! Tim OB sedang membersihkan dan menyiapkan Kamar ${pendingRes.roomId}. PIN Smart Door akan muncul setelah OB selesai (status menjadi <strong>Kamar Ready</strong>).
             </div>
           ` : ''}
 
           ${pendingRes.status === 'siap_checkin' ? `
             <div class="pin-box" style="margin-bottom:14px;">
-              <div>PIN Smart Door Anda Sudah Terbit!</div>
+              <div><strong>Kamar Ready!</strong> PIN Smart Door Anda Sudah Aktif</div>
               <div class="pin-code">${pendingRes.smartDoorPin}</div>
               <div>Gunakan PIN ini untuk masuk ke Kamar ${pendingRes.roomId}</div>
+              <div style="font-size:11.5px; opacity:0.85; margin-top:6px;">atau hubungi admin untuk mengambil kunci</div>
             </div>
             <button class="btn btn-primary" id="btn-checkin-pin" data-id="${pendingRes.id}" data-pin="${pendingRes.smartDoorPin}">
               🔑 Masuk Kamar dengan PIN (${pendingRes.smartDoorPin})
@@ -734,10 +880,42 @@ function renderCheckinWizard(content, rentalType, rooms, reservations, pricing, 
     }
   });
 
+  content.querySelector('#cust-proof-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    const prev = content.querySelector('#cust-proof-preview');
+    if (!file || !prev) return;
+    try {
+      const dataUrl = await compressProofToDataUrl(file);
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+      prev.dataset.proofUrl = dataUrl;
+      prev.dataset.proofName = file.name || 'bukti-bayar.jpg';
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   content.querySelector('#btn-pay-now')?.addEventListener('click', async (e) => {
     try {
-      await api.submitPayment({ reservationId: e.target.dataset.id, method: 'QRIS' });
-      showToast('Pembayaran QRIS terkirim! Menunggu verifikasi Admin.', 'success');
+      const fileInput = content.querySelector('#cust-proof-file');
+      const prev = content.querySelector('#cust-proof-preview');
+      let proofUrl = prev?.dataset?.proofUrl || '';
+      let proofName = prev?.dataset?.proofName || '';
+      if (!proofUrl && fileInput?.files?.[0]) {
+        proofUrl = await compressProofToDataUrl(fileInput.files[0]);
+        proofName = fileInput.files[0].name || 'bukti-bayar.jpg';
+      }
+      if (!proofUrl) {
+        showToast('Silakan upload gambar bukti pembayaran terlebih dahulu.', 'error');
+        return;
+      }
+      await api.submitPayment({
+        reservationId: e.target.dataset.id,
+        method: 'QRIS',
+        proofUrl,
+        proofName,
+      });
+      showToast('Bukti pembayaran terkirim ke Finance untuk validasi!', 'success');
       renderCustomerView(rootContainer);
     } catch (err) {
       showToast(err.message, 'error');
@@ -773,18 +951,31 @@ function renderCheckoutTab(content, reservations, rootContainer) {
         <p style="font-size:13px; color:var(--muted);">
           1. Terima pengingat check-out → 2. Ajukan check-out → 3. Pemeriksaan oleh OB → 4. Kamar siap untuk tamu berikutnya.
         </p>
-        ${dailyActive.length ? dailyActive.map((r) => `
+        ${dailyActive.length ? dailyActive.map((r) => {
+          const guest2 = Array.isArray(r.additionalOccupants) ? r.additionalOccupants[0] : null;
+          return `
           <div style="border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;">
-            <div><strong>${r.residentName}</strong> — Kamar ${r.roomId}</div>
+            <div><strong>${r.residentName}</strong>${guest2 ? ` &amp; <strong>${guest2.name}</strong>` : ''} — Kamar ${r.roomId} (${r.occupants} org)</div>
             <div style="font-size:13px; color:var(--muted); margin:4px 0 10px;">
               Check-out: ${r.checkOutDate} (${r.checkOutTime}) • Pengingat: ${r.checkoutReminderSent ? '✅ Terkirim' : 'Belum'}
             </div>
+            ${Number(r.occupants) === 2 && guest2 ? `
+              <div class="form-group" style="margin-bottom:10px;">
+                <label style="font-size:12px;">Pilih Tamu yang Check-out</label>
+                <select class="daily-co-scope" data-id="${r.id}">
+                  <option value="all">Seluruh Tamu (${r.residentName} &amp; ${guest2.name})</option>
+                  <option value="guest_1">1 Tamu Saja: ${r.residentName}</option>
+                  <option value="guest_2">1 Tamu Saja: ${guest2.name}</option>
+                </select>
+              </div>
+            ` : `<input type="hidden" class="daily-co-scope" data-id="${r.id}" value="all" />`}
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn btn-outline btn-sm btn-reminder" data-id="${r.id}">🔔 Kirim Pengingat</button>
               <button class="btn btn-primary btn-sm btn-daily-co" data-id="${r.id}">Ajukan Check-out Harian</button>
             </div>
           </div>
-        `).join('') : '<p style="color:var(--muted);">Tidak ada penghuni harian yang sedang aktif.</p>'}
+        `;
+        }).join('') : '<p style="color:var(--muted);">Tidak ada penghuni harian yang sedang aktif.</p>'}
       </div>
 
       <div class="card">
@@ -793,11 +984,23 @@ function renderCheckoutTab(content, reservations, rootContainer) {
           <span class="badge badge-teal">Notice 14–30 Hari</span>
         </div>
         <p style="font-size:13px; color:var(--muted);">
-          1. Ajukan pemberitahuan keluar (14–30 hari sebelumnya) → 2. Pemeriksaan OB → 3. Administrasi &amp; tagihan → 4. Status tidak aktif.
+          1. Ajukan pemberitahuan keluar (14–30 hari sebelumnya) → 2. Pemeriksaan &amp; pengembalian kunci OB → 3. Tagihan → 4. Selesai.
         </p>
-        ${monthlyActive.length ? monthlyActive.map((r) => `
+        ${monthlyActive.length ? monthlyActive.map((r) => {
+          const guest2 = Array.isArray(r.additionalOccupants) ? r.additionalOccupants[0] : null;
+          return `
           <form class="form-monthly-co" data-id="${r.id}" style="border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;">
-            <div style="margin-bottom:8px;"><strong>${r.residentName}</strong> — Kamar ${r.roomId}</div>
+            <div style="margin-bottom:8px;"><strong>${r.residentName}</strong>${guest2 ? ` &amp; <strong>${guest2.name}</strong>` : ''} — Kamar ${r.roomId} (${r.occupants} org)</div>
+            ${Number(r.occupants) === 2 && guest2 ? `
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>Pilih Tamu yang Check-out</label>
+                <select name="checkoutScope">
+                  <option value="all">Seluruh Tamu (${r.residentName} &amp; ${guest2.name})</option>
+                  <option value="guest_1">1 Tamu Saja: ${r.residentName}</option>
+                  <option value="guest_2">1 Tamu Saja: ${guest2.name}</option>
+                </select>
+              </div>
+            ` : `<input type="hidden" name="checkoutScope" value="all" />`}
             <div class="form-grid">
               <div class="form-group">
                 <label>Tanggal Pemberitahuan</label>
@@ -810,7 +1013,8 @@ function renderCheckoutTab(content, reservations, rootContainer) {
             </div>
             <button type="submit" class="btn btn-teal btn-sm" style="margin-top:10px;">Ajukan Pemberitahuan Keluar</button>
           </form>
-        `).join('') : '<p style="color:var(--muted);">Tidak ada penghuni bulanan yang sedang check-in.</p>'}
+        `;
+        }).join('') : '<p style="color:var(--muted);">Tidak ada penghuni bulanan yang sedang check-in.</p>'}
       </div>
     </div>
   `;
@@ -826,8 +1030,10 @@ function renderCheckoutTab(content, reservations, rootContainer) {
   content.querySelectorAll('.btn-daily-co').forEach((btn) => {
     btn.addEventListener('click', async () => {
       try {
-        await api.requestDailyCheckout(btn.dataset.id);
-        showToast('Check-out harian diajukan! Tugas pemeriksaan dikirim ke Halaman OB.', 'success');
+        const scopeEl = content.querySelector(`.daily-co-scope[data-id="${btn.dataset.id}"]`);
+        const checkoutScope = scopeEl?.value || 'all';
+        await api.requestDailyCheckout(btn.dataset.id, { checkoutScope });
+        showToast('Check-out harian diajukan! Tugas pengembalian kunci dikirim ke tim OB.', 'success');
         renderCustomerView(rootContainer);
       } catch (err) {
         showToast(err.message, 'error');

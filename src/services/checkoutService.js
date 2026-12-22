@@ -21,11 +21,56 @@ export function sendCheckoutReminder(store, reservationId) {
   return reservation;
 }
 
+function applyPartialGuestCheckout(store, reservation, checkoutScope) {
+  const checkedOut = Array.isArray(reservation.checkedOutGuests) ? [...reservation.checkedOutGuests] : [];
+  const guest2 = Array.isArray(reservation.additionalOccupants) ? reservation.additionalOccupants[0] : null;
+  let leavingName = reservation.residentName;
+
+  if (checkoutScope === 'guest_2' && guest2) {
+    leavingName = guest2.name || 'Penghuni 2';
+    reservation.additionalOccupants = [];
+  } else if (checkoutScope === 'guest_1' && guest2) {
+    leavingName = reservation.residentName;
+    reservation.residentName = guest2.name || reservation.residentName;
+    reservation.additionalOccupants = [];
+  }
+
+  checkedOut.push({ name: leavingName, scope: checkoutScope, checkedOutAt: new Date().toISOString() });
+  reservation.checkedOutGuests = checkedOut;
+  reservation.occupants = 1;
+  reservation.checkoutScope = checkoutScope;
+
+  const obTask = {
+    id: `OB-${Date.now().toString().slice(-5)}`,
+    roomId: reservation.roomId,
+    reservationId: reservation.id,
+    rentalType: reservation.rentalType,
+    type: OB_TASK_TYPES.PEMERIKSAAN_CHECKOUT,
+    checkoutScope,
+    title: `Pengembalian Kunci (${leavingName})`,
+    description: `Check-out 1 tamu (${leavingName}). Ambil kunci & cek kamar; penghuni lain (${reservation.residentName}) masih menempati Kamar ${reservation.roomId}.`,
+    status: OB_TASK_STATUS.BELUM_DIKERJAKAN,
+    checklist: {
+      inventaris: false,
+      fasilitas: false,
+      kebersihan: false,
+    },
+    damageFee: 0,
+    notes: '',
+    createdAt: new Date().toISOString(),
+  };
+
+  store.data.obTasks.unshift(obTask);
+  store.logActivity(reservation.roomId, `Check-out 1 Tamu (${leavingName}) → OB Pengembalian Kunci`, 'checkout');
+  return { reservation, obTask, partial: true };
+}
+
 /**
  * Langkah 2 Check-out Harian: Ajukan check-out melalui website.
- * Memicu tugas Pemeriksaan oleh OB (Langkah 3).
+ * Bisa memilih 1 tamu (jika berdua) atau seluruhnya.
+ * Memicu tugas Pemeriksaan & Pengembalian Kunci oleh OB.
  */
-export function requestDailyCheckout(store, reservationId) {
+export function requestDailyCheckout(store, reservationId, { checkoutScope = 'all' } = {}) {
   const reservation = store.data.reservations.find((r) => r.id === reservationId);
   if (!reservation) {
     throw new Error('Reservasi tidak ditemukan.');
@@ -37,6 +82,11 @@ export function requestDailyCheckout(store, reservationId) {
     throw new Error(`Tidak dapat mengajukan check-out pada status "${reservation.status}".`);
   }
 
+  if (Number(reservation.occupants) === 2 && ['guest_1', 'guest_2'].includes(checkoutScope)) {
+    return applyPartialGuestCheckout(store, reservation, checkoutScope);
+  }
+
+  reservation.checkoutScope = 'all';
   reservation.status = RESERVATION_STATUS.PEMERIKSAAN_OB;
   reservation.checkoutRequestedAt = new Date().toISOString();
 
@@ -51,8 +101,9 @@ export function requestDailyCheckout(store, reservationId) {
     reservationId: reservation.id,
     rentalType: RENTAL_TYPES.HARIAN,
     type: OB_TASK_TYPES.PEMERIKSAAN_CHECKOUT,
-    title: 'Pemeriksaan Check-out',
-    description: 'Periksa inventaris, fasilitas, kebersihan.',
+    checkoutScope: 'all',
+    title: 'Pemeriksaan Check-out & Pengembalian Kunci',
+    description: 'Periksa inventaris, fasilitas, kebersihan, dan pengembalian kunci kamar.',
     status: OB_TASK_STATUS.BELUM_DIKERJAKAN,
     checklist: {
       inventaris: false,
@@ -65,7 +116,7 @@ export function requestDailyCheckout(store, reservationId) {
   };
 
   store.data.obTasks.unshift(obTask);
-  store.logActivity(reservation.roomId, 'Check-out', 'checkout');
+  store.logActivity(reservation.roomId, 'Check-out Seluruh Tamu → OB Pengembalian Kunci', 'checkout');
 
   return { reservation, obTask };
 }
@@ -73,9 +124,10 @@ export function requestDailyCheckout(store, reservationId) {
 /**
  * Langkah 1 Check-out Bulanan:
  * Ajukan pemberitahuan keluar minimal 14–30 hari sebelumnya.
- * Memicu tugas Pemeriksaan kamar oleh OB (Langkah 2).
+ * Bisa memilih 1 tamu (jika berdua) atau seluruhnya.
+ * Memicu tugas Pemeriksaan kamar & pengembalian kunci oleh OB (Langkah 2).
  */
-export function requestMonthlyCheckout(store, reservationId, { noticeDate, plannedCheckoutDate }) {
+export function requestMonthlyCheckout(store, reservationId, { noticeDate, plannedCheckoutDate, checkoutScope = 'all' }) {
   const reservation = store.data.reservations.find((r) => r.id === reservationId);
   if (!reservation) {
     throw new Error('Reservasi tidak ditemukan.');
@@ -97,6 +149,11 @@ export function requestMonthlyCheckout(store, reservationId, { noticeDate, plann
     );
   }
 
+  if (Number(reservation.occupants) === 2 && ['guest_1', 'guest_2'].includes(checkoutScope)) {
+    return applyPartialGuestCheckout(store, reservation, checkoutScope);
+  }
+
+  reservation.checkoutScope = 'all';
   reservation.noticeDaysBeforeCheckout = noticeDays;
   reservation.plannedCheckoutDate = plannedCheckoutDate;
   reservation.status = RESERVATION_STATUS.PEMERIKSAAN_OB;
@@ -113,8 +170,9 @@ export function requestMonthlyCheckout(store, reservationId, { noticeDate, plann
     reservationId: reservation.id,
     rentalType: RENTAL_TYPES.BULANAN,
     type: OB_TASK_TYPES.PEMERIKSAAN_CHECKOUT,
-    title: 'Pemeriksaan Check-out Bulanan',
-    description: 'Periksa inventaris, fasilitas, kebersihan sebelum penyelesaian tagihan.',
+    checkoutScope: 'all',
+    title: 'Pemeriksaan Check-out Bulanan & Pengembalian Kunci',
+    description: 'Periksa inventaris, fasilitas, kebersihan, dan pengembalian kunci sebelum penyelesaian tagihan.',
     status: OB_TASK_STATUS.BELUM_DIKERJAKAN,
     checklist: {
       inventaris: false,

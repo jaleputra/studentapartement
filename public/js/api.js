@@ -1,20 +1,84 @@
 /**
  * Modul API client untuk berkomunikasi dengan backend Express Student Apartment.
  */
-async function request(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request gagal (${res.status})`);
+let activeBlockingCount = 0;
+let showTimer = null;
+
+function setOverlayVisible(visible, label = 'Memproses...') {
+  const overlay = document.getElementById('global-loading-overlay');
+  const textEl = document.getElementById('global-loading-text');
+  if (!overlay) return;
+  if (textEl && label) textEl.textContent = label;
+  overlay.classList.toggle('hidden', !visible);
+  overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+}
+
+function beginLoading({ immediate = true, label = 'Memproses...' } = {}) {
+  activeBlockingCount += 1;
+  if (immediate) {
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    setOverlayVisible(true, label);
+  } else if (activeBlockingCount === 1 && !showTimer) {
+    showTimer = setTimeout(() => {
+      showTimer = null;
+      if (activeBlockingCount > 0) {
+        setOverlayVisible(true, label);
+      }
+    }, 250);
   }
-  return data;
+}
+
+function endLoading() {
+  activeBlockingCount = Math.max(0, activeBlockingCount - 1);
+  if (activeBlockingCount === 0) {
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    setOverlayVisible(false);
+  }
+}
+
+export async function withLoading(fn, label = 'Memproses...') {
+  beginLoading({ immediate: true, label });
+  try {
+    return await fn();
+  } finally {
+    endLoading();
+  }
+}
+
+async function request(url, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const isMutation = method !== 'GET' && method !== 'HEAD';
+  beginLoading({
+    immediate: isMutation,
+    label: isMutation ? 'Menyimpan perubahan...' : 'Memuat data...',
+  });
+  try {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request gagal (${res.status})`);
+    }
+    return data;
+  } finally {
+    endLoading();
+  }
 }
 
 export const api = {
   getAuthConfig: () => request('/api/auth/config'),
+  directRegister: (payload) =>
+    request('/api/auth/direct-register', { method: 'POST', body: JSON.stringify(payload) }),
+  directLogin: (payload) =>
+    request('/api/auth/direct-login', { method: 'POST', body: JSON.stringify(payload) }),
   ensureSessionProfile: (payload) =>
     request('/api/auth/session-profile', { method: 'POST', body: JSON.stringify(payload) }),
   getProfile: (id) => request(`/api/auth/profile/${encodeURIComponent(id)}`),
@@ -52,13 +116,16 @@ export const api = {
   getPayments: () => request('/api/payments'),
   submitPayment: (payload) =>
     request('/api/payments', { method: 'POST', body: JSON.stringify(payload) }),
-  verifyPayment: (id, approved = true) =>
-    request(`/api/payments/${id}/verify`, { method: 'POST', body: JSON.stringify({ approved }) }),
+  verifyPayment: (id, approved = true, actorRole = null, verifierEmail = '') =>
+    request(`/api/payments/${id}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ approved, actorRole, verifierEmail }),
+    }),
 
   sendCheckoutReminder: (reservationId) =>
     request(`/api/checkout/${reservationId}/reminder`, { method: 'POST' }),
-  requestDailyCheckout: (reservationId) =>
-    request(`/api/checkout/${reservationId}/daily`, { method: 'POST' }),
+  requestDailyCheckout: (reservationId, payload = {}) =>
+    request(`/api/checkout/${reservationId}/daily`, { method: 'POST', body: JSON.stringify(payload) }),
   requestMonthlyCheckout: (reservationId, payload) =>
     request(`/api/checkout/${reservationId}/monthly`, { method: 'POST', body: JSON.stringify(payload) }),
   settleMonthlyBilling: (reservationId) =>

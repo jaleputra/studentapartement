@@ -1,8 +1,8 @@
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 
-const DEFAULT_PUBLIC_SUPABASE_URL = 'https://mmtjhtpyggbnoifvutzd.supabase.co';
-const DEFAULT_PUBLIC_SUPABASE_KEY = 'sb_publishable_hAQDMLfiBuRfzbm6jm-LJA_YFxji3Jl';
+const DEFAULT_PUBLIC_SUPABASE_URL = 'https://dsrconwykzoukycahlst.supabase.co';
+const DEFAULT_PUBLIC_SUPABASE_KEY = 'sb_publishable_n_KOcGYw5zvxjWPAtqMsPw_SUaV2-L_';
 
 export const supabaseUrl = (
   process.env.NEXT_PUBLIC_SUPABASE_URL ||

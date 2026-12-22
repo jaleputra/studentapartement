@@ -794,8 +794,8 @@ export async function renderRoleSettingsView(container, { user, profile, onBack,
               <p style="margin:4px 0 0; font-size:13px; color:var(--muted);">
                 ${
                   isSuperAdmin
-                    ? 'Sebagai <strong>Super Admin</strong>, Anda dapat mengubah role akun <strong>Customer</strong>, <strong>Admin</strong>, atau <strong>OB</strong>.'
-                    : 'Sebagai <strong>Admin</strong>, Anda dapat mengatur role <strong>OB</strong> atau <strong>Customer</strong> (tidak dapat mengubah Super Admin / Admin).'
+                    ? 'Sebagai <strong>Super Admin</strong>, Anda dapat mengubah role akun <strong>Customer</strong>, <strong>Admin</strong>, <strong>Finance</strong>, atau <strong>OB</strong>.'
+                    : 'Sebagai <strong>Admin</strong>, Anda dapat mengatur role <strong>OB</strong> atau <strong>Customer</strong> (tidak dapat mengubah Super Admin / Admin / Finance).'
                 }
               </p>
             </div>
@@ -827,18 +827,22 @@ export async function renderRoleSettingsView(container, { user, profile, onBack,
                               ? 'badge-blue'
                               : p.role === 'admin'
                                 ? 'badge-teal'
-                                : p.role === 'ob'
-                                  ? 'badge-yellow'
-                                  : 'badge-gray';
+                                : p.role === 'finance'
+                                  ? 'badge-green'
+                                  : p.role === 'ob'
+                                    ? 'badge-yellow'
+                                    : 'badge-gray';
                             const roleText = isTargetSuperAdmin
                               ? 'SUPER ADMIN'
                               : p.role === 'admin'
                                 ? 'ADMIN'
-                                : p.role === 'ob'
-                                  ? 'OB'
-                                  : 'CUSTOMER';
+                                : p.role === 'finance'
+                                  ? 'FINANCE'
+                                  : p.role === 'ob'
+                                    ? 'OB'
+                                    : 'CUSTOMER';
                             const canEditTarget =
-                              !isTargetSuperAdmin && (isSuperAdmin || p.role !== 'admin');
+                              !isTargetSuperAdmin && (isSuperAdmin || !['admin', 'finance'].includes(p.role));
                             const registeredAt = p.createdAt
                               ? new Date(p.createdAt).toLocaleDateString('id-ID', {
                                   day: '2-digit',
@@ -865,6 +869,7 @@ export async function renderRoleSettingsView(container, { user, profile, onBack,
                                             <select class="role-assign-select" data-id="${p.id}" style="padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:#fafafa;">
                                               <option value="customer" ${p.role === 'customer' ? 'selected' : ''}>Customer</option>
                                               ${isSuperAdmin ? `<option value="admin" ${p.role === 'admin' ? 'selected' : ''}>Admin</option>` : ''}
+                                              ${isSuperAdmin ? `<option value="finance" ${p.role === 'finance' ? 'selected' : ''}>Finance</option>` : ''}
                                               <option value="ob" ${p.role === 'ob' ? 'selected' : ''}>OB</option>
                                             </select>
                                             <button class="btn btn-primary btn-sm btn-save-role" data-id="${p.id}">Simpan</button>

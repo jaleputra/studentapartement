@@ -1,6 +1,7 @@
+import { api, withLoading } from '../api.js';
 import { showToast } from '../utils.js';
 
-export function renderLoginView(container, supabaseClient, { mode = 'admin', logoUrl = '/images/logo-takumi.svg', onBackHome } = {}) {
+export function renderLoginView(container, supabaseClient, { mode = 'admin', logoUrl = '/images/logo-takumi.svg', onBackHome, onDirectAuthSuccess } = {}) {
   const isCustomerMode = mode === 'customer';
   const resolvedLogo = logoUrl || '/images/logo-takumi.svg';
   container.innerHTML = `
@@ -12,7 +13,7 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
           <h2>Student Apartment Takumi</h2>
           <p>${
             isCustomerMode
-              ? 'Daftarkan email Anda, konfirmasi melalui email, lalu masuk untuk memesan kamar dan memantau orderan pribadi Anda.'
+              ? 'Daftarkan email &amp; password Anda lalu langsung masuk untuk memesan kamar dan memantau orderan pribadi Anda.'
               : 'Kelola hunian harian & bulanan, verifikasi pembayaran QRIS, pengeluaran asrama, dan pengaturan kamar dalam satu tempat.'
           }</p>
           <ul class="auth-side-list">
@@ -27,7 +28,7 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
             <h1 class="auth-title">${isCustomerMode ? 'Masuk / Daftar Customer' : 'Login Admin'}</h1>
             <p class="auth-subtitle">${
               isCustomerMode
-                ? 'Silakan daftar dengan email, konfirmasi email, lalu masuk sebelum check-in.'
+                ? 'Silakan daftar atau langsung masuk dengan email dan password Anda.'
                 : 'Masukkan email dan password akun pengelola Anda.'
             }</p>
           </div>
@@ -60,7 +61,7 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
             </button>
 
             <button type="button" id="btn-email-signup" class="btn btn-outline" style="width:100%; padding:10px 16px;">
-              Daftar Akun Baru (Konfirmasi Email)
+              Daftar Akun Baru &amp; Langsung Masuk
             </button>
           </form>
 
@@ -89,11 +90,10 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
   const formatAuthError = (msg = '') => {
     const lower = String(msg).toLowerCase();
     if (lower.includes('email rate limit')) {
-      return 'Batas pengiriman email Supabase tercapai. Coba lagi beberapa menit lagi atau aktifkan Custom SMTP di Supabase.';
+      return 'Supabase masih mengirim email konfirmasi dan batasnya tercapai. Pastikan "Confirm email" sudah dimatikan di Supabase (Authentication -> Providers -> Email).';
     }
     if (lower.includes('email not confirmed')) {
-      container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
-      return 'Email belum dikonfirmasi. Cek inbox/spam email Anda atau klik Kirim Ulang Email Konfirmasi.';
+      return 'Akun masih menunggu konfirmasi email di Supabase. Matikan "Confirm email" di Supabase atau konfirmasi lewat inbox.';
     }
     if (lower.includes('invalid login credentials')) {
       return 'Email atau password salah.';
@@ -106,31 +106,44 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
 
   container.querySelector('#form-email-auth')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!supabaseClient) {
-      showToast('Konfigurasi Supabase belum tersedia. Periksa environment variable di Vercel.', 'error');
-      return;
-    }
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const email = container.querySelector('#auth-email').value.trim();
     const password = container.querySelector('#auth-password').value;
     if (submitBtn) submitBtn.disabled = true;
     try {
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        showToast(formatAuthError(error.message), 'error');
-      } else {
+      await withLoading(async () => {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (!error) {
+            showToast('Berhasil masuk!', 'success');
+            return;
+          }
+          try {
+            const direct = await api.directLogin({ email, password });
+            if (typeof onDirectAuthSuccess === 'function') {
+              await onDirectAuthSuccess(direct.session, direct.profile);
+            }
+            showToast('Berhasil masuk!', 'success');
+            return;
+          } catch {
+            showToast(formatAuthError(error.message), 'error');
+            return;
+          }
+        }
+        const direct = await api.directLogin({ email, password });
+        if (typeof onDirectAuthSuccess === 'function') {
+          await onDirectAuthSuccess(direct.session, direct.profile);
+        }
         showToast('Berhasil masuk!', 'success');
-      }
+      }, 'Sedang masuk...');
+    } catch (err) {
+      showToast(formatAuthError(err.message), 'error');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
   });
 
   container.querySelector('#btn-email-signup')?.addEventListener('click', async (e) => {
-    if (!supabaseClient) {
-      showToast('Konfigurasi Supabase belum tersedia. Periksa environment variable di Vercel.', 'error');
-      return;
-    }
     const email = container.querySelector('#auth-email').value.trim();
     const password = container.querySelector('#auth-password').value;
     if (!email || password.length < 6) {
@@ -142,23 +155,26 @@ export function renderLoginView(container, supabaseClient, { mode = 'admin', log
     btn.disabled = true;
     btn.textContent = 'Memproses pendaftaran...';
     try {
-      const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin },
-      });
-      if (error) {
-        showToast(formatAuthError(error.message), 'error');
-      } else if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        showToast('Email sudah terdaftar. Silakan langsung Masuk atau gunakan email lain.', 'info');
-      } else if (data?.session) {
+      await withLoading(async () => {
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (!error && data?.session) {
+            showToast('Akun berhasil dibuat & langsung masuk!', 'success');
+            return;
+          }
+          if (!error && data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+            showToast('Email sudah terdaftar. Silakan langsung Masuk atau gunakan email lain.', 'info');
+            return;
+          }
+        }
+        const direct = await api.directRegister({ email, password });
+        if (typeof onDirectAuthSuccess === 'function') {
+          await onDirectAuthSuccess(direct.session, direct.profile);
+        }
         showToast('Akun berhasil dibuat & langsung masuk!', 'success');
-      } else {
-        container.querySelector('#auth-confirm-banner')?.classList.remove('hidden');
-        showToast('Pendaftaran berhasil! Cek inbox/spam email Anda untuk konfirmasi sebelum login.', 'success');
-      }
+      }, 'Mendaftarkan akun...');
     } catch (err) {
-      showToast(`Gagal mendaftar: ${err.message}`, 'error');
+      showToast(formatAuthError(err.message), 'error');
     } finally {
       btn.disabled = false;
       btn.textContent = origText;

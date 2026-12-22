@@ -1,19 +1,20 @@
 import { api } from '../api.js';
-import { formatRupiah, initMobileSidebarDrawer, renderBadge, showToast } from '../utils.js';
+import { formatRupiah, initMobileSidebarDrawer, renderBadge, renderProcessTimeline, showToast } from '../utils.js';
 
 const state = {
   tab: 'dashboard', // dashboard | payments | checkout-billing | rooms | expenses
   previewProof: null,
 };
 
-export async function renderAdminView(container) {
-  const [dashboard, { payments }, { reservations }, { rooms }, { residents }, { expenses }, sbStatus] = await Promise.all([
+export async function renderAdminView(container, user = null, profile = null) {
+  const [dashboard, { payments }, { reservations }, { rooms }, { residents }, { expenses }, { tasks: obTasks }, sbStatus] = await Promise.all([
     api.getAdminDashboard(),
     api.getPayments(),
     api.getReservations(),
     api.getRooms(),
     api.getResidents(),
     api.getExpenses().catch(() => ({ expenses: [] })),
+    api.getObTasks().catch(() => ({ tasks: [] })),
     api.getSupabaseStatus().catch(() => ({ connected: false, tablesReady: false })),
   ]);
 
@@ -49,9 +50,9 @@ export async function renderAdminView(container) {
   const content = container.querySelector('#admin-content');
 
   if (state.tab === 'dashboard') {
-    renderAdminDashboard(content, dashboard, rooms, residents);
+    renderAdminDashboard(content, dashboard, rooms, residents, reservations, payments, obTasks);
   } else if (state.tab === 'payments') {
-    renderPaymentsTab(content, payments, container);
+    renderPaymentsTab(content, payments, container, user, profile);
   } else if (state.tab === 'checkout-billing') {
     renderBillingTab(content, reservations, container);
   } else if (state.tab === 'expenses') {
@@ -101,7 +102,7 @@ function renderFinanceChartSvg(monthlySeries = []) {
   `;
 }
 
-function renderAdminDashboard(content, dashboard, rooms = [], residents = []) {
+function renderAdminDashboard(content, dashboard, rooms = [], residents = [], reservations = [], payments = [], obTasks = []) {
   const { kpis, roomStatusSummary, financeSummary } = dashboard;
   const total = Math.max(roomStatusSummary.total, 1);
   const availPct = (roomStatusSummary.tersedia / total) * 100;
@@ -240,14 +241,45 @@ function renderAdminDashboard(content, dashboard, rooms = [], residents = []) {
         </div>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">📊 Monitoring Timeline Proses Semua Kamar</h3>
+          <p style="margin:4px 0 0; font-size:12.5px; color:var(--muted);">
+            Icon hitam putih = proses belum berjalan; icon berwarna = proses sedang/sudah berjalan.
+          </p>
+        </div>
+      </div>
+      ${reservations.length ? reservations.slice(0, 10).map((r) => {
+        return `
+          <div style="border:1px solid var(--border-light); border-radius:10px; padding:10px 12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+              <div><strong>Kamar ${r.roomId}</strong> • ${r.residentName} (${r.occupants} org • ${r.rentalType})</div>
+              <div>${renderBadge(r.status)}</div>
+            </div>
+            ${renderProcessTimeline(r, payments, obTasks)}
+          </div>
+        `;
+      }).join('') : '<p style="color:var(--muted); margin:0;">Belum ada reservasi aktif untuk dimonitor.</p>'}
+    </div>
   `;
 }
 
-function renderPaymentsTab(content, payments, rootContainer) {
+function renderPaymentsTab(content, payments, rootContainer, user = null, profile = null) {
+  const effectiveRole =
+    String(user?.email || '').trim().toLowerCase() === 'jaleputra69@gmail.com'
+      ? 'super_admin'
+      : (profile?.role || 'admin');
+  const canVerifyPayment = effectiveRole === 'super_admin' || effectiveRole === 'finance';
+
   content.innerHTML = `
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">Verifikasi Pembayaran &amp; Penerbitan PIN Smart Door</h3>
+        <div>
+          <h3 class="card-title">Verifikasi Pembayaran &amp; Bukti Bayar</h3>
+          ${!canVerifyPayment ? '<p style="margin:4px 0 0; font-size:12.5px; color:var(--muted);">Validasi pembayaran hanya dapat dilakukan oleh <strong>Finance</strong> atau <strong>Super Admin</strong>.</p>' : ''}
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -257,7 +289,7 @@ function renderPaymentsTab(content, payments, rootContainer) {
               <th>Penghuni</th>
               <th>Kamar</th>
               <th>Nominal</th>
-              <th>Metode</th>
+              <th>Bukti Bayar</th>
               <th>Status</th>
               <th>Aksi</th>
             </tr>
@@ -269,13 +301,21 @@ function renderPaymentsTab(content, payments, rootContainer) {
                 <td>${p.residentName}</td>
                 <td>${p.roomId}</td>
                 <td>${formatRupiah(p.amount)}</td>
-                <td>${p.method}</td>
+                <td>
+                  ${p.proofUrl
+                    ? `<button type="button" class="btn btn-outline btn-sm btn-adm-view-proof" data-url="${p.proofUrl}">🖼️ Lihat Bukti</button>`
+                    : '<span style="color:var(--muted); font-size:12px;">-</span>'}
+                </td>
                 <td>${renderBadge(p.status)}</td>
                 <td>
-                  ${p.status === 'menunggu_verifikasi' ? `
-                    <button class="btn btn-green btn-sm btn-verify" data-id="${p.id}" data-ok="true">✓ Verifikasi &amp; Terbitkan PIN</button>
-                    <button class="btn btn-danger btn-sm btn-verify" data-id="${p.id}" data-ok="false">✕ Tolak</button>
-                  ` : '<span style="color:var(--muted); font-size:12px;">Selesai diproses</span>'}
+                  ${p.status === 'menunggu_verifikasi' ? (
+                    canVerifyPayment
+                      ? `
+                        <button class="btn btn-green btn-sm btn-verify" data-id="${p.id}" data-ok="true">✓ Validasi &amp; Kirim ke OB</button>
+                        <button class="btn btn-danger btn-sm btn-verify" data-id="${p.id}" data-ok="false">✕ Tolak</button>
+                      `
+                      : '<span class="badge badge-amber">Menunggu Finance / Super Admin</span>'
+                  ) : `<span style="color:var(--muted); font-size:12px;">${p.verifiedBy ? `Oleh: ${p.verifiedBy}` : 'Selesai diproses'}</span>`}
                 </td>
               </tr>
             `).join('')}
@@ -283,20 +323,51 @@ function renderPaymentsTab(content, payments, rootContainer) {
         </table>
       </div>
     </div>
+
+    ${state.previewProof ? `
+      <div class="modal-backdrop" id="adm-proof-backdrop">
+        <div class="modal-dialog" style="max-width:520px; text-align:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0; font-size:16px;">🖼️ Bukti Pembayaran Tamu</h3>
+            <button type="button" id="btn-close-adm-proof" class="btn btn-outline btn-sm">✕ Tutup</button>
+          </div>
+          <img src="${state.previewProof}" alt="Bukti Pembayaran" style="max-width:100%; max-height:65vh; border-radius:10px; border:1px solid var(--border);" />
+        </div>
+      </div>
+    ` : ''}
   `;
+
+  content.querySelectorAll('.btn-adm-view-proof').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.previewProof = btn.dataset.url;
+      renderAdminView(rootContainer, user, profile);
+    });
+  });
+
+  content.querySelector('#btn-close-adm-proof')?.addEventListener('click', () => {
+    state.previewProof = null;
+    renderAdminView(rootContainer, user, profile);
+  });
+
+  content.querySelector('#adm-proof-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'adm-proof-backdrop') {
+      state.previewProof = null;
+      renderAdminView(rootContainer, user, profile);
+    }
+  });
 
   content.querySelectorAll('.btn-verify').forEach((btn) => {
     btn.addEventListener('click', async () => {
       try {
         const approved = btn.dataset.ok === 'true';
-        const res = await api.verifyPayment(btn.dataset.id, approved);
+        await api.verifyPayment(btn.dataset.id, approved, effectiveRole, user?.email || '');
         showToast(
           approved
-            ? `Pembayaran terverifikasi! PIN Smart Door: ${res.reservation.smartDoorPin}`
+            ? 'Pembayaran tervalidasi! Tugas persiapan kamar dikirim ke tim OB.'
             : 'Pembayaran ditolak.',
           approved ? 'success' : 'error'
         );
-        renderAdminView(rootContainer);
+        renderAdminView(rootContainer, user, profile);
       } catch (err) {
         showToast(err.message, 'error');
       }
